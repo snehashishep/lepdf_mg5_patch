@@ -1,0 +1,20 @@
+# Installer downloads and build area (the work directory defaults to the repo root)
+/.lepdf_build/
+/*.tar.gz
+/*.tgz
+/*.zip
+/HepMC3-*/
+/hepmc2*/
+/pythia8*/
+/releases-pythia8*/
+/MG5aMC_PY8_interface*/
+/LePDF-*/
+
+# Example outputs
+examples/05_qcd_dijet_study/output/
+examples/04_wplush_scan/wplush_scan/
+/wplush_scan/
+/work/
+
+__pycache__/
+*.pyc

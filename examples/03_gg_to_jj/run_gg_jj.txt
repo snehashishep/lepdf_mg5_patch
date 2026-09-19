@@ -1,0 +1,49 @@
+#########################################################################
+#  Example 3: QCD dijets from the gluon content of the muon,  g g > j j
+#
+#  Both gluons come from the QCD-evolved parton content of the LePDF muon
+#  grids (mu -> mu gamma, gamma -> q qbar, then ordinary QCD DGLAP).
+#  g g > j j is the sum of the g g > g g and g g > q qbar rows of the
+#  draft's QCD dijet table (Table 12).
+#
+#  Cuts as in Table 12: pT(j) > 20 GeV, |eta(j)| < 2.44, no Delta R cut.
+#  Scale: mu_F = mu_R = sqrt(shat)/2  (dynamical_scale_choice 4, scalefact 0.5).
+#
+#  To shower with the patched Pythia8 (full-stack install), uncomment the
+#  shower=Pythia8 line below; the LePDF beam-remnant settings are added to
+#  the Pythia8 card automatically.
+#
+#  Run from the patched MG5_aMC directory:
+#      ./bin/mg5_aMC /path/to/run_gg_jj.txt
+#########################################################################
+set automatic_html_opening False --no_save
+
+import model sm-no_b_mass
+set group_subprocesses false
+define j = g u c d s b u~ c~ d~ s~ b~
+generate g g > j j QED=0
+output work/gg_jj --hel_recycling=False
+
+launch work/gg_jj
+#shower=Pythia8
+set nevents 10000
+set lpp1 4
+set lpp2 -4
+set ebeam1 5000.0
+set ebeam2 5000.0
+set lepdf1 True
+set lepdf2 True
+set lepdf_id1 1
+set lepdf_id2 2
+set lepdf_xsafe 0.99
+set pdlabel none
+set fixed_fac_scale False
+set dynamical_scale_choice 4
+set scalefact 0.5
+set maxjetflavor 5
+set ptj 20.0
+set etaj 2.44
+set drjj 0.0
+set mmjj 0.0
+set use_syst False
+done

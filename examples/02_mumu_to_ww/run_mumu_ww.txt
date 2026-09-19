@@ -1,0 +1,44 @@
+#########################################################################
+#  Example 2: direct annihilation of the beam muons,  mu- mu+ > W+ W-
+#
+#  The initial-state muons are themselves partons of the resolved beams:
+#  mu- from the mu- beam (lepdf_id1 = 1) and mu+ from the mu+ beam
+#  (lepdf_id2 = 2), i.e. the valence-valence ordering. The flux is
+#  dominated by the x -> 1 peak, calibrated above lepdf_xsafe = 0.99.
+#  This is the "mu+ mu-" row of the W+W- table in the draft (the
+#  sea-sea ordering mu+ mu- > w+ w- is negligible).
+#
+#  Selection as in the draft's boson-pair section:
+#  m_WW = sqrt(shat) > 300 GeV, |eta(W)| < 2.
+#  Scale: mu_F = mu_R = sqrt(shat)  (dynamical_scale_choice 4, scalefact 1).
+#
+#  Run from the patched MG5_aMC directory:
+#      ./bin/mg5_aMC /path/to/run_mumu_ww.txt
+#########################################################################
+set automatic_html_opening False --no_save
+
+import model sm
+set group_subprocesses false
+generate mu- mu+ > w+ w-
+output work/mumu_ww --hel_recycling=False
+
+launch work/mumu_ww
+set nevents 10000
+set lpp1 4
+set lpp2 -4
+set ebeam1 5000.0
+set ebeam2 5000.0
+set lepdf1 True
+set lepdf2 True
+set lepdf_id1 1
+set lepdf_id2 2
+set lepdf_xsafe 0.99
+set pdlabel none
+set fixed_fac_scale False
+set dynamical_scale_choice 4
+set scalefact 1.0
+set dsqrt_shat 300.0
+set eta_min_pdg {24:-2.0}
+set eta_max_pdg {24:2.0}
+set use_syst False
+done

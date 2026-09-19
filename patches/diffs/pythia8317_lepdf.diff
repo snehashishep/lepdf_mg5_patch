@@ -1,0 +1,670 @@
+--- a/include/Pythia8/BeamParticle.h
++++ b/include/Pythia8/BeamParticle.h
+@@ -203,6 +203,12 @@
+   double mVMD()       const {return mVMDBeam;}
+   double scaleVMD()   const {return scaleVMDBeam;}
+   bool isLepton()     const {return isLeptonBeam;}
++
++  // LEPDF PATCH: query/set the "resolved lepton" (LePDF) beam kind.
++  // Not set by initBeamKind() -- must be set explicitly by the driver,
++  // e.g. pythia.beamA.setResolvedLepton(true).
++  bool isResolvedLepton() const {return isResolvedLeptonBeam;}
++  void setResolvedLepton(bool onIn) {isResolvedLeptonBeam = onIn;}
+   bool isUnresolved() const {return isUnresolvedBeam;}
+   // As hadrons here we only count those we know how to handle remnants for.
+   bool isHadron()     const {return isHadronBeam;}
+@@ -502,6 +508,15 @@
+          isBaryonBeam, isGammaBeam;
+   int    nValKinds, idVal[3], nVal[3];
+ 
++  // LEPDF PATCH: a lepton beam that is "resolved" by an external
++  // helicity-resolved lepton PDF (LePDF). Distinct from isUnresolvedBeam:
++  // not derived from the beam PDG code by initBeamKind(), so it must be
++  // set explicitly (see isResolvedLepton()/setResolvedLepton() above).
++  // Consumed by BeamRemnants::setKinematics/checkColours and by
++  // remnantFlavours() below, not by anything in initBeamKind() itself.
++  bool   isResolvedLeptonBeam = false;
++
++
+   // Current parton density, by valence, sea and companion.
+   int    idSave, iSkipSave, nValLeft[3];
+   double xqgTot, xqVal, xqgSea, xqCompSum;
+--- a/include/Pythia8/BeamRemnants.h
++++ b/include/Pythia8/BeamRemnants.h
+@@ -100,6 +100,27 @@
+   PartonVertexPtr partonVertexPtr;
+   bool doPartonVertex;
+ 
++  // LEPDF PATCH: photon-PDF grid for companion-density sampling.
++  // Stores x*f_gamma/lepton(x,Q) read from a LePDF .dat file.
++  struct LepdfPhotonGrid {
++    bool ready = false;
++    int nx = 0, nq = 0;
++    vector<double> xv, qv;   // x and Q knot vectors
++    vector<double> xfd;       // xfd[ix*nq+iq] = x*f_gamma(x,Q)
++    // Load photon columns (gap+gam) from a LePDF-format .dat file.
++    bool load(const string& fname, Logger* loggerPtr);
++    // Return x*f_gamma via bilinear interpolation in (ln x, ln Q).
++    double xf(double x, double Q) const;
++  };
++  LepdfPhotonGrid lepdfGridA, lepdfGridB;
++  // Sample x_companion from the unit-normalised companion density.
++  // mLep: beam lepton mass (0.1056584 for muon, 0.000511 for electron) --
++  // used only in the WW fallback when no grid is loaded.
++  double sampleCompanionX(double xs, double Q,
++    const LepdfPhotonGrid& grid, double mLep = 0.1056584);
++  // Sample radiation z from P_{q->qg} kernel via accept-reject.
++  double sampleRadiationZ(double xg);
++
+   // Do the kinematics of the collision subsystems and two beam remnants.
+   bool setKinematics( Event& event);
+ 
+--- a/share/Pythia8/xmldoc/BeamRemnants.xml
++++ b/share/Pythia8/xmldoc/BeamRemnants.xml
+@@ -373,6 +373,38 @@
+ fragmentation function. 
+ </parm> 
+  
++<flag name="LEPDF:resolvedBeamA" default="off">
++LEPDF PATCH. Flag beam A as a "resolved lepton" beam. When on,
++<code>BeamRemnants</code> builds a physically-motivated compensating
++remnant instead of the ordinary colourless lepton-lepton handling.
++Use with <code>PartonLevel:MPI = off</code>, <code>ISR = off</code>,
++and <code>Check:beams = off</code>.
++</flag>
++ 
++<flag name="LEPDF:resolvedBeamB" default="off">
++As <code>LEPDF:resolvedBeamA</code>, but for beam B.
++</flag>
++
++<word name="LEPDF:photonGridA" default="void">
++LEPDF PATCH. Path to the LePDF .dat grid file for beam A
++(e.g. LePDF_mu_6FS_0000.dat). Used to evaluate the photon PDF
++inside the lepton when building the companion density. If "void"
++or unreadable, falls back to the Weizsacker-Williams approximation.
++</word>
++
++<word name="LEPDF:photonGridB" default="void">
++As <code>LEPDF:photonGridA</code> but for beam B.
++</word>
++
++<mode name="LEPDF:companionFlavour" default="0" min="0" max="5">
++LEPDF PATCH. Companion quark flavour selection for the gamma->qqbar
++photon-splitting vertex. 0 (default) = sample proportional to
++N_C * e_q^2 (physically correct: u,c weighted 4x relative to d,s,b).
++1-5 = force a fixed PDG flavour (1=d, 2=u, 3=s, 4=c, 5=b); useful
++for debugging. For the gluon-initiator remnant (Case C), mode 0 is
++always used regardless of this setting.
++</mode>
++ 
+ </chapter> 
+  
+ <!-- Copyright (C) 2026 Torbjorn Sjostrand --> 
+--- a/src/BeamParticle.cc
++++ b/src/BeamParticle.cc
+@@ -842,6 +842,18 @@
+   // No need for remnants with unresolved photon from leptons.
+   else if ( isLeptonBeam && gammaMode == 2) return true;
+ 
++  // LEPDF PATCH: resolved-lepton beam (LePDF). Skip the ordinary lepton
++  // "valence content = the lepton itself" bookkeeping below (which would
++  // otherwise misfire and try to add a spurious second copy of the beam
++  // lepton as a "remnant" whenever the actual LePDF initiator isn't the
++  // lepton itself). Remnant construction (flavour, colour, kinematics)
++  // for a resolved-lepton beam is instead handled directly, per-event,
++  // in BeamRemnants::setKinematics/checkColours, which read the
++  // initiator's colour tags straight from the event record -- so this
++  // function only needs to get out of the way cleanly here and leave no
++  // spurious entries in the beam's resolved-parton bookkeeping.
++  if (isLeptonBeam && isResolvedLeptonBeam) return true;
++
+   // Find remaining valence quarks.
+   for (int i = 0; i < nValKinds; ++i) {
+     nValLeft[i] = nVal[i];
+--- a/src/BeamRemnants.cc
++++ b/src/BeamRemnants.cc
+@@ -7,6 +7,9 @@
+ // BeamRemnants class.
+ 
+ #include "Pythia8/BeamRemnants.h"
++#include <algorithm>
++#include <fstream>
++#include <sstream>
+ 
+ namespace Pythia8 {
+ 
+@@ -85,6 +88,28 @@
+   doPartonVertex      = flag("PartonVertex:setVertex")
+                      && (partonVertexPtr != 0);
+ 
++  // LEPDF PATCH: load photon PDF grids if resolved-lepton beams are active.
++  // The grid paths are specified via LEPDF:photonGridA / LEPDF:photonGridB.
++  // Loading is done once here so each event doesn't pay the file-read cost.
++  if (beamAPtr && beamAPtr->isResolvedLepton()) {
++    string gA = word("LEPDF:photonGridA");
++    if (gA != "void" && !gA.empty())
++      lepdfGridA.load(gA, loggerPtr);
++    if (!lepdfGridA.ready)
++      loggerPtr->errorMsg("Warning in BeamRemnants::init",
++        "LEPDF:photonGridA not loaded -- companion density will use "
++        "Weizsacker-Williams fallback for beam A");
++  }
++  if (beamBPtr && beamBPtr->isResolvedLepton()) {
++    string gB = word("LEPDF:photonGridB");
++    if (gB != "void" && !gB.empty())
++      lepdfGridB.load(gB, loggerPtr);
++    if (!lepdfGridB.ready)
++      loggerPtr->errorMsg("Warning in BeamRemnants::init",
++        "LEPDF:photonGridB not loaded -- companion density will use "
++        "Weizsacker-Williams fallback for beam B");
++  }
++
+   // Done.
+   return true;
+ 
+@@ -92,6 +117,222 @@
+ 
+ //--------------------------------------------------------------------------
+ 
++// LEPDF PATCH: load photon PDF grid (gap+gam columns) from a LePDF .dat file.
++
++bool BeamRemnants::LepdfPhotonGrid::load(const string& fname,
++    Logger* loggerPtr) {
++  ifstream fin(fname);
++  if (!fin.good()) {
++    if (loggerPtr) loggerPtr->errorMsg("Warning in BeamRemnants::LepdfPhotonGrid",
++      "cannot open grid file " + fname + " -- falling back to WW approximation");
++    return false;
++  }
++  // Skip header lines until the "---" separator.
++  string line;
++  bool found = false;
++  while (getline(fin, line)) { if (line.find("---") != string::npos) { found=true; break; } }
++  if (!found) return false;
++
++  // x grid.
++  getline(fin, line);
++  istringstream sx(line);
++  double v; xv.clear();
++  while (sx >> v) xv.push_back(v);
++  nx = (int)xv.size();
++
++  // Q grid.
++  getline(fin, line);
++  istringstream sq(line);
++  qv.clear();
++  while (sq >> v) qv.push_back(v);
++  nq = (int)qv.size();
++
++  // Flavour label line: find columns for gap and gam.
++  getline(fin, line); // flavour labels
++  int col_gap = -1, col_gam = -1;
++  { istringstream sl(line); string tok; int col = 0;
++    while (sl >> tok) {
++      if (tok == "gap") col_gap = col;
++      if (tok == "gam") col_gam = col;
++      ++col;
++    }
++  }
++  getline(fin, line); // PDG ids
++  getline(fin, line); // helicities
++  if (col_gap < 0 || col_gam < 0) return false;
++
++  // Data: nx * nq rows. x is the OUTER (slow) loop, Q is the INNER (fast)
++  // loop -- matches the file layout, where for each x value all nq
++  // Q-values are listed consecutively before x advances.
++  xfd.assign(nx * nq, 0.0);
++  for (int ix = 0; ix < nx; ++ix)
++  for (int iq = 0; iq < nq; ++iq) {
++    if (!getline(fin, line)) return false;
++    istringstream sd(line);
++    string tok; int col = 0;
++    double vgap = 0., vgam = 0.;
++    while (sd >> tok) {
++      if (col == col_gap) vgap = stod(tok);
++      if (col == col_gam) vgam = stod(tok);
++      ++col;
++    }
++    xfd[ix * nq + iq] = vgap + vgam;  // x*f_gamma = sum of both helicities
++  }
++  ready = true;
++  return true;
++}
++
++//--------------------------------------------------------------------------
++
++// LEPDF PATCH: bilinear interpolation of x*f_gamma(x,Q) from the cached grid.
++// Interpolates in (ln x, ln Q) which is the natural scale of DGLAP evolution
++// and gives far more accurate results across the wide grid range than linear x/Q.
++
++double BeamRemnants::LepdfPhotonGrid::xf(double x, double Q) const {
++  if (!ready || nx < 2 || nq < 2) return 0.;
++
++  // Work in log space throughout.
++  double lnx  = log(max(x, 1e-12));
++  double lnQ  = log(max(Q, 1e-6));
++
++  // Build log-knot vectors on the fly (cached x/Q are the raw values).
++  // Use direct clamped lower_bound in log space.
++  double lnxLo = log(max(xv.front(), 1e-12));
++  double lnxHi = log(max(xv.back(),  1e-12));
++  double lnQLo = log(max(qv.front(), 1e-6));
++  double lnQHi = log(max(qv.back(),  1e-6));
++
++  lnx = max(lnxLo, min(lnxHi, lnx));
++  lnQ = max(lnQLo, min(lnQHi, lnQ));
++
++  // Locate x bin: find largest ix with log(xv[ix]) <= lnx.
++  // Because xv is ascending, ln(xv) is also ascending.
++  int ix = 0;
++  {
++    int lo = 0, hi = nx - 1;
++    while (hi - lo > 1) {
++      int mid = (lo + hi) / 2;
++      if (log(max(xv[mid], 1e-12)) <= lnx) lo = mid; else hi = mid;
++    }
++    ix = lo;
++  }
++  ix = max(0, min(nx - 2, ix));
++
++  int iq = 0;
++  {
++    int lo = 0, hi = nq - 1;
++    while (hi - lo > 1) {
++      int mid = (lo + hi) / 2;
++      if (log(max(qv[mid], 1e-6)) <= lnQ) lo = mid; else hi = mid;
++    }
++    iq = lo;
++  }
++  iq = max(0, min(nq - 2, iq));
++
++  // Bilinear interpolation weights in (ln x, ln Q).
++  double lnx0 = log(max(xv[ix],   1e-12));
++  double lnx1 = log(max(xv[ix+1], 1e-12));
++  double lnQ0 = log(max(qv[iq],   1e-6));
++  double lnQ1 = log(max(qv[iq+1], 1e-6));
++
++  double tx = (lnx1 > lnx0) ? (lnx - lnx0) / (lnx1 - lnx0) : 0.5;
++  double tQ = (lnQ1 > lnQ0) ? (lnQ - lnQ0) / (lnQ1 - lnQ0) : 0.5;
++  tx = max(0., min(1., tx));
++  tQ = max(0., min(1., tQ));
++
++  double f00 = xfd[ ix    * nq + iq    ];
++  double f10 = xfd[(ix+1) * nq + iq    ];
++  double f01 = xfd[ ix    * nq + iq + 1];
++  double f11 = xfd[(ix+1) * nq + iq + 1];
++
++  return max(0., (1-tQ)*((1-tx)*f00 + tx*f10) + tQ*((1-tx)*f01 + tx*f11));
++}
++
++//--------------------------------------------------------------------------
++
++// LEPDF PATCH: sample x_companion from the unit-normalised companion density
++//   f_c(x; xs, Q) ∝ f_gamma(xs+x, Q) / (xs+x)^2 * [z^2 + (1-z)^2]
++// where z = xs/(xs+x), using the LePDF photon grid or WW fallback.
++
++double BeamRemnants::sampleCompanionX(double xs, double Q,
++    const LepdfPhotonGrid& grid, double mLep) {
++  const double alpha = 1./137.036;
++  double xsafe = max(1e-9, min(1.0 - 1e-6, xs));
++  double xcMax = max(0., 1.0 - xsafe - 1e-8);
++  if (xcMax < 1e-8) return 0.5 * xcMax;
++
++  // Log-spaced quadrature grid: critical for accuracy since the companion
++  // density can vary by orders of magnitude from xc~0 to xc~1-xs.
++  const int N   = 300;
++  double xcMin  = max(xsafe * 1e-5, 1e-9);
++  double lxLo   = log(xcMin);
++  double lxHi   = log(xcMax);
++  double dlx    = (lxHi - lxLo) / (N - 1);
++
++  // WW-fallback log factor (using correct lepton mass for muon or electron).
++  double mSq  = max(mLep * mLep, 1e-10);
++  double Llog = log(Q * Q / mSq);
++  if (Llog < 1.) Llog = 1.;
++
++  // Evaluate f_c on the log grid.
++  vector<double> xcv(N), fcv(N);
++  for (int i = 0; i < N; ++i) {
++    double xc = exp(lxLo + i * dlx);
++    xcv[i]    = xc;
++    double y  = xsafe + xc;
++    double z  = xsafe / y;
++    double kernel = z*z + (1. - z)*(1. - z);
++    double fgam;
++    if (grid.ready) {
++      fgam = grid.xf(y, Q) / y;            // f_gamma = (x*f_gamma)/x
++    } else {
++      fgam = (alpha / (2. * M_PI)) * (1. + pow2(1.-y)) / y * Llog;
++    }
++    fcv[i] = max(0., fgam / y * kernel);
++  }
++
++  // Build CDF by trapezoidal rule in ln(xc):
++  // integral f_c dxc = integral f_c * xc * d(ln xc)
++  vector<double> cdf(N, 0.);
++  for (int i = 1; i < N; ++i)
++    cdf[i] = cdf[i-1] + 0.5 * (fcv[i]*xcv[i] + fcv[i-1]*xcv[i-1]) * dlx;
++  double norm = cdf[N-1];
++  if (norm <= 0.) return 0.2 * xcMax;
++
++  // Invert CDF with binary search + linear interpolation in ln(xc).
++  double u = norm * rndmPtr->flat();
++  int lo = 0, hi = N - 1;
++  while (hi - lo > 1) { int mid=(lo+hi)/2; (cdf[mid]<u)?lo=mid:hi=mid; }
++  double t = (cdf[hi] > cdf[lo]) ? (u - cdf[lo]) / (cdf[hi] - cdf[lo]) : 0.5;
++  t = max(0., min(1., t));
++  double lnXc = log(xcv[lo]) + t * (log(xcv[hi]) - log(xcv[lo]));
++  return max(xcMin, min(xcMax, exp(lnXc)));
++}
++
++//--------------------------------------------------------------------------
++
++// LEPDF PATCH: sample z from P_{q->qg}(z) ∝ (1+z^2)/(1-z) in [0, 1-xg]
++// using the envelope 2/(1-z).  Inverse-CDF: z = 1 - xg^u, u ~ Uniform[0,1].
++// Accept with probability (1+z^2)/2.
++
++double BeamRemnants::sampleRadiationZ(double xg) {
++  double zmax = max(0., 1. - xg - 1e-6);
++  if (zmax <= 0.) return 0.5 * (1. - xg);
++  for (int attempt = 0; attempt < 5000; ++attempt) {
++    double u = rndmPtr->flat();
++    // CDF of 1/(1-z) normalised over [0, zmax]:
++    // F(z) = ln((1-0)/(1-z)) / ln((1-0)/(1-zmax)) = ln(1/(1-z)) / ln(1/xg)
++    // Inverse: z = 1 - exp(-u * ln(1/xg)) = 1 - xg^u
++    double z = 1. - pow(xg + 1e-15, u);
++    if (z < 0. || z >= zmax) continue;
++    if (rndmPtr->flat() < 0.5 * (1. + z * z))  // accept: P/envelope = (1+z^2)/2
++      return z;
++  }
++  return 0.5 * zmax;  // fallback if accept-reject stalls
++}
++
++//--------------------------------------------------------------------------
++
+ // Select the flavours/kinematics/colours of the two beam remnants.
+ // Notation: iPar = all partons, iSys = matched systems of two beams,
+ //           iRem = additional partons in remnants.
+@@ -356,6 +597,265 @@
+   // For resolved leptons add either photon or scattered lepton as a remnant.
+   if (beamA.isLepton() && beamB.isLepton()) {
+ 
++    // LEPDF PATCH -- physically complete remnant construction for a
++    // lepton beam whose QCD content comes from an external PDF (LePDF).
++    //
++    //  Case A  colourless initiator (lepton, neutrino, photon, EW boson)
++    //    The struck parton has no colour.  Remnant: the scattered lepton
++    //    carrying the leftover (1-xs) beam momentum.  No colour tracking.
++    //
++    //  Case B  quark / antiquark initiator
++    //    Chain: l -> l'gamma* -> q(struck) + qbar(companion)
++    //    Remnant: companion qbar [x_c from f_c(x;xs,Q)] + scattered lepton.
++    //    Colour: companion takes the initiator's colour tags (swapped).
++    //
++    //  Case C  gluon initiator
++    //    Chain: l -> l'gamma* -> qqbar -> q'(recoil) + g(struck) + qbar
++    //    Remnant: recoil q' [x from P_{q->qg}] +
++    //             companion qbar [x from f_c(x;x_q,Q)] + scattered lepton.
++    //    Colour: q' closes gluon anticolour, qbar closes gluon colour.
++    //
++    //  Momentum sum: xs + x_qRecoil + x_comp + x_lepRem = 1 (exact).
++    //  Supports muon (|id|=13), electron (|id|=11), and antiparticle beams.
++
++    int iInA = event[1].daughter1();
++    int iInB = event[2].daughter1();
++
++    // Bounds check: give a clean error rather than a segfault.
++    if ( (beamA.isResolvedLepton() && (iInA <= 0 || iInA >= event.size()))
++      || (beamB.isResolvedLepton() && (iInB <= 0 || iInB >= event.size())) ) {
++      loggerPtr->errorMsg("Error in BeamRemnants::setKinematics",
++        "resolved-lepton beam has no valid initiator index -- "
++        "iInA=" + std::to_string(iInA) + " iInB=" + std::to_string(iInB)
++        + " event.size()=" + std::to_string(event.size()));
++      return false;
++    }
++
++    // Classify each resolved-lepton beam side.
++    bool colouredA = beamA.isResolvedLepton()
++      && (event[iInA].col() != 0 || event[iInA].acol() != 0);
++    bool colouredB = beamB.isResolvedLepton()
++      && (event[iInB].col() != 0 || event[iInB].acol() != 0);
++    bool caseA_A   = beamA.isResolvedLepton() && !colouredA;
++    bool caseA_B   = beamB.isResolvedLepton() && !colouredB;
++
++    if (colouredA || colouredB || caseA_A || caseA_B) {
++
++      // Factorisation scale for photon-PDF evaluation (floored at 1 GeV
++      // to keep the LePDF grid in range).
++      double QFac = sqrt(max(1.0, infoPtr->Q2Fac()));
++
++      // Beam lepton mass: used for WW-fallback log and remnant-lepton mass.
++      auto lepMass = [&](int beamId) -> double {
++        switch (abs(beamId)) {
++          case 11: return 0.000511;   // electron
++          case 13: return 0.1056584;  // muon
++          case 15: return 1.77686;    // tau
++          default: return particleDataPtr->m0(abs(beamId));
++        }
++      };
++
++      // Sample quark flavour for gamma->qqbar, weighted by N_C * e_q^2.
++      // u,c: weight 4; d,s,b: weight 1 (relative, total 11).
++      auto sampleGammaFlavour = [&]() -> int {
++        double r = rndmPtr->flat() * 11.;
++        if      (r <  4.) return 2;   // u
++        else if (r <  8.) return 4;   // c
++        else if (r <  9.) return 1;   // d
++        else if (r < 10.) return 3;   // s
++        else              return 5;   // b
++      };
++
++      // Build the remnant system for one beam side.
++      auto buildRemnant = [&](int iBeam, int iInit,
++                              const LepdfPhotonGrid& grid) -> bool {
++
++        int    idIn  = event[iInit].id();
++        int    lepID = event[iBeam].id();
++        double mLep  = lepMass(lepID);
++        Vec4   pBeam = event[iBeam].p();
++        Vec4   pInit = event[iInit].p();
++        // Remnant 4-momentum = beam - initiator (exact 4-vector subtraction).
++        Vec4   pRem  = pBeam - pInit;
++        double Ebeam = pBeam.e();
++        double xs    = (Ebeam > 0.) ?
++          max(1e-9, min(1. - 1e-9, pInit.e() / Ebeam)) : 0.5;
++        // Total energy available for the coloured+lepton remnant system.
++
++        // ---- Case A: colourless initiator — branch on physical origin ----
++        //
++        //  A1. idIn == lepID (valence lepton scatters directly, e.g. μ+μ-→jj):
++        //      The muon/electron itself entered the hard process.  Remnant is a
++        //      photon (id=22) representing the collinear ISR radiation shed
++        //      before the lepton entered the hard process.  NOT another lepton —
++        //      that would create a spurious extra muon in the event record.
++        //
++        //  A2. |idIn| == 24 (W± initiator, μ→νW chain):
++        //      Lepton-number conservation: beam μ⁻(13) → ν_μ(14) + W⁻(-24).
++        //      The neutrino is the remnant, not the muon.
++        //      General rule: nuId = lepID + sign(lepID)
++        //      (e.g. 13→14, -13→-14, 11→12, -11→-12).
++        //
++        //  A3. abs(idIn) ∈ {11,13,15} but ≠ abs(lepID) (charged lepton from
++        //      γ→ℓ+ℓ- splitting, e.g. e±-initiated from μ beam):
++        //      Chain: μ→μ'γ→μ'e+e-.  One e enters hard process; the other is
++        //      the companion.  Remnant: scattered μ'(lepID) + companion lepton
++        //      (-idIn), with xc sampled from the same f_c formula as Case B
++        //      (P_{γ→ℓℓ̄}(z) has identical z-shape z²+(1-z)², prefactor N_C=1
++        //      cancels in unit normalisation).
++        //
++        //  A4. All other colourless (photon id=22, Z id=23, H id=25, neutrino):
++        //      The lepton shed this boson/fermion and the scattered lepton
++        //      (lepID) carries the remnant momentum.
++
++        if (event[iInit].col() == 0 && event[iInit].acol() == 0) {
++          int absIn  = abs(idIn);
++          int absLep = abs(lepID);
++
++          // -- A1: valence lepton --
++          if (absIn == absLep) {
++            // Remnant is a collinear photon (ISR), not a copy of the lepton.
++            if (pRem.e() > 1e-6)
++              event.append(22, 63, iBeam, 0, 0, 0, 0, 0, pRem, 0.);
++            return true;
++          }
++
++          // -- A2: W boson initiator --
++          // Two physical origins must be treated separately to conserve charge:
++          //
++          //  Standard CC:  ℓ⁻ → ν_ℓ + W⁻  (W has same sign as beam charge)
++          //                ℓ⁺ → ν̄_ℓ + W⁺
++          //    Remnant: the neutrino partner.
++          //    Condition: lepID > 0 and idIn == -24, or lepID < 0 and idIn == +24.
++          //
++          //  WW pair:      γ → W⁺ + W⁻  (W has opposite sign to beam charge)
++          //                ℓ⁻ → ℓ'⁻ γ → ℓ'⁻ W⁺(struck) + W⁻(companion)
++          //    Remnant: companion W (= -idIn, colourless) + scattered ℓ'(lepID).
++          //    Using the neutrino mapping here violates charge conservation.
++          if (absIn == 24) {
++            bool isCC = (lepID > 0 && idIn == -24) || (lepID < 0 && idIn == +24);
++            if (isCC) {
++              // Standard CC: μ⁻(13)→ν_μ(14)+W⁻, μ⁺(-13)→ν̄_μ(-14)+W⁺
++              int nuId = (lepID > 0) ? lepID + 1 : lepID - 1;
++              if (pRem.e() > 1e-6)
++                event.append(nuId, 63, iBeam, 0, 0, 0, 0, 0, pRem, 0.);
++            } else {
++              // WW pair production: companion W + scattered lepton.
++              // Momentum split via companion density (same f_c formula; the
++              // P_{γ→WW}(z) ~ z²+(1-z)² shape cancels in normalisation).
++              int idComp = -idIn;
++              double xcomp = sampleCompanionX(xs, QFac, grid, mLep);
++              double oneMinusXs = max(1e-9, 1. - xs);
++              xcomp = max(1e-9, min(oneMinusXs - 1e-9, xcomp));
++              double xrem  = max(1e-6, oneMinusXs - xcomp);
++              Vec4 pComp = pRem * (xcomp / oneMinusXs);
++              Vec4 pLrem = pRem * (xrem  / oneMinusXs);
++              // Use mCalc() for both remnants: ensures E²=p²+m² exactly,
++              // avoiding Pythia::check mass-mismatch warnings.
++              event.append(idComp, 63, iBeam, 0, 0, 0, 0, 0, pComp, pComp.mCalc());
++              event.append(lepID,  63, iBeam, 0, 0, 0, 0, 0, pLrem, mLep);
++            }
++            return true;
++          }
++
++          // -- A3: charged lepton from γ→ℓ+ℓ- (e.g. e± inside μ beam) --
++          if (absIn == 11 || absIn == 13 || absIn == 15) {
++            // Sample companion lepton momentum from the same f_c formula
++            // as Case B (kernel shape is identical; N_C*e_l^2=1 cancels).
++            double xcomp = sampleCompanionX(xs, QFac, grid, mLep);
++            double oneMinusXs = max(1e-9, 1. - xs);
++            xcomp = max(1e-9, min(oneMinusXs - 1e-9, xcomp));
++            double xrem = max(1e-6, oneMinusXs - xcomp);
++            if (xrem < 1e-6) { xcomp = oneMinusXs - 1e-6; xrem = 1e-6; }
++
++            Vec4 pComp = pRem * (xcomp / oneMinusXs);
++            Vec4 pLrem = pRem * (xrem  / oneMinusXs);
++
++            // Companion is the antiparticle of the struck lepton (colourless).
++            double mComp = lepMass(-idIn);
++            event.append(-idIn, 63, iBeam, 0, 0, 0, 0, 0, pComp, mComp);
++            event.append(lepID, 63, iBeam, 0, 0, 0, 0, 0, pLrem, mLep);
++            return true;
++          }
++
++          // -- A4: photon (22), Z (23), H (25), neutrino — scattered lepton --
++          if (pRem.e() > 1e-6)
++            event.append(lepID, 63, iBeam, 0, 0, 0, 0, 0, pRem, mLep);
++          return true;
++        }
++
++        // ---- Case C: gluon initiator ----
++        if (idIn == 21) {
++          double xg = xs;
++          // Sample z from P_{q->qg}(z) prop (1+z^2)/(1-z).
++          double z  = sampleRadiationZ(xg);
++          // Parent quark fraction: x_q = x_g / (1-z) ≤ 1.
++          double xq = xg / max(1e-9, 1. - z);
++          if (xq >= 1. - 1e-6) { xq = 1. - 1e-6; z = 1. - xg / xq; }
++          // Recoil quark q' momentum fraction of the parent quark.
++          double zq  = z;                           // z = x_q'/x_q
++          // Companion fraction from the gamma->qqbar vertex.
++          double xcomp = sampleCompanionX(xq, QFac, grid, mLep);
++          xcomp = max(1e-9, min(1. - xq - 1e-9, xcomp));
++          // Scattered lepton takes the rest: x_rem = 1 - x_q - x_comp.
++          double xrem  = max(0., 1. - xq - xcomp);
++          if (xrem < 1e-6) {
++            double tot = xq - xg + xcomp;           // xqp + xcomp
++            if (tot > 0.) {
++              double scale = (1. - xg - 1e-6) / tot;
++              zq    = z * scale;                    // rescale xqp accordingly
++              xcomp *= scale;
++            }
++            xrem = 1e-6;
++          }
++          // Each remnant parton's fraction of the full beam --
++          // x_qp = z_q * x_q, x_comp = xcomp, x_lep = xrem.
++          // Their momenta are computed as fractions of the REMNANT 4-vector.
++          // The remnant 4-vector = p_beam - p_initiator (exact).
++          // Fractions within the remnant system:
++          double xqp    = zq * xq;                  // x_qp = z*x_q
++          double xTot   = xqp + xcomp + xrem;       // should equal 1-xg = Erem/Ebeam
++          if (xTot <= 0.) xTot = 1.;
++          int fC = sampleGammaFlavour();
++          Vec4 pQp   = pRem * (xqp   / xTot);
++          Vec4 pQb   = pRem * (xcomp / xTot);
++          Vec4 pLrem = pRem * (xrem  / xTot);
++          // q' closes gluon anticolour; qbar closes gluon colour.
++          event.append( fC, 63, iBeam, 0, 0, 0,
++            event[iInit].acol(), 0,           pQp,   pQp.mCalc());
++          event.append(-fC, 63, iBeam, 0, 0, 0,
++            0, event[iInit].col(),             pQb,   pQb.mCalc());
++          event.append(lepID, 63, iBeam, 0, 0, 0, 0, 0, pLrem, mLep);
++          return true;
++        }
++
++        // ---- Case B: quark / antiquark initiator ----
++        {
++          double xcomp = sampleCompanionX(xs, QFac, grid, mLep);
++          // xcomp is a fraction of the photon momentum = xs*Ebeam;
++          // hence its fraction within the remnant system (Erem ~ (1-xs)*Ebeam) is:
++          // f_comp = xcomp / (1-xs),  f_lep = (1-xs-xcomp)/(1-xs).
++          double oneMinusXs = max(1e-9, 1. - xs);
++          xcomp = max(1e-9, min(oneMinusXs - 1e-9, xcomp));
++          double xrem = max(0., oneMinusXs - xcomp);
++          if (xrem < 1e-6) { xcomp = oneMinusXs - 1e-6; xrem = 1e-6; }
++          // Fractions within the remnant system.
++          Vec4 pComp = pRem * (xcomp / oneMinusXs);
++          Vec4 pLrem = pRem * (xrem  / oneMinusXs);
++          // Companion is flavour-conjugate; colour closes initiator's line.
++          event.append(-idIn, 63, iBeam, 0, 0, 0,
++            event[iInit].acol(), event[iInit].col(),
++            pComp, pComp.mCalc());
++          event.append(lepID, 63, iBeam, 0, 0, 0, 0, 0, pLrem, mLep);
++          return true;
++        }
++      }; // end buildRemnant
++
++      if (colouredA || caseA_A) buildRemnant(1, iInA, lepdfGridA);
++      if (colouredB || caseA_B) buildRemnant(2, iInB, lepdfGridB);
++      return true;
++    }
++
+     // Nothing to do if leptons are unresolved.
+     if (beamA.isUnresolvedLepton() && beamB.isUnresolvedLepton()) return true;
+ 
+--- a/src/BeamSetup.cc
++++ b/src/BeamSetup.cc
+@@ -549,6 +549,14 @@
+     beamB.init( idB, pzBcm, eBcm, mB, pdfBPtr, pdfHardBPtr,
+       isUnresolvedB, flavSelPtr);
+ 
++    // LEPDF PATCH: pick up the resolved-lepton (LePDF) flag from plain
++    // Pythia8 settings (registered in share/Pythia8/xmldoc/BeamRemnants.xml
++    // as LEPDF:resolvedBeamA / LEPDF:resolvedBeamB, default off), so it
++    // can be turned on with a single line in pythia8_card.dat with no
++    // C++-level driver changes needed.
++    beamA.setResolvedLepton( flag("LEPDF:resolvedBeamA") );
++    beamB.setResolvedLepton( flag("LEPDF:resolvedBeamB") );
++
+     // Special setup to allow switching between beam PDFs.
+     if (allowIDAswitch) beamA.initSwitchID( pdfASavePtrs);
+ 
