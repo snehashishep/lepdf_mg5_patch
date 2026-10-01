@@ -1,0 +1,27 @@
+The files in this directory are MODIFIED MadGraph5_aMC@NLO v3.5.16 FILES,
+except for the two new files noted below.
+
+  Upstream: MadGraph5_aMC@NLO v3.5.16, Copyright (c) 2009, 2013 the MadTeam.
+  License:  the MadGraph5_aMC@NLO open source license, adapted from the
+            University of Illinois/NCSA license.
+            Full text: ../../licenses/MADGRAPH5_aMC.LICENSE.txt
+
+  Modifications: Copyright (c) 2026 Kirtiman Ghosh, Snehashis Parashar,
+  Debabrata Sahoo and Rameswar Sahu,
+  offered under the same license.
+
+The upstream copyright notice and license reference in each file header is
+retained unchanged, as that license requires. Per its clause 3, neither the
+name "MadTeam" nor the names of the MadGraph5_aMC@NLO authors or their
+institutions are used to endorse or promote this patch, which is an
+independent, unofficial modification not endorsed by or affiliated with the
+MadGraph5_aMC@NLO developers.
+
+New files, not derived from MadGraph5_aMC@NLO and MIT-licensed (see
+../../LICENSE, section 1):
+
+  Template/LO/Source/lepdf_interface.f
+  Template/LO/SubProcesses/lepdf_pdfsets.index
+
+What was changed and why: MODIFICATIONS.md in this directory.
+Repository-wide licensing: ../../LICENSE

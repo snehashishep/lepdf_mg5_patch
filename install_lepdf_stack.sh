@@ -284,15 +284,23 @@ apply_mg5_lepdf_patch() {
     fi
   fi
 
-  # Older patch tarballs carried the patch notes as CHANGELOG_v*.md at their
-  # root, which would overwrite MG5's own changelogs -- never copy those.
-  ( cd "$root" && find . -type f ! -name '.*' ! -path './CHANGELOG_v*.md' ) | while read -r rel; do
+  # Only files that belong in the MG5 tree may be copied. Two kinds of file
+  # at the patch root must never be: older patch tarballs carried the patch
+  # notes as CHANGELOG_v*.md, which would overwrite MG5's own changelogs,
+  # and this repository's patches/mg5 carries LICENSE and MODIFICATIONS.md,
+  # which would overwrite MG5's own LICENSE -- i.e. delete the MadTeam's
+  # copyright notice, which their license requires us to retain.
+  local -a patch_filter=(-type f ! -name '.*'
+                         ! -path './CHANGELOG_v*.md'
+                         ! -path './LICENSE'
+                         ! -path './MODIFICATIONS.md')
+  ( cd "$root" && find . "${patch_filter[@]}" ) | while read -r rel; do
     rel="${rel#./}"
     mkdir -p "$mg5dir/$(dirname "$rel")"
     cp "$root/$rel" "$mg5dir/$rel"
   done
   local nfiles
-  nfiles=$(cd "$root" && find . -type f ! -name '.*' ! -path './CHANGELOG_v*.md' | wc -l)
+  nfiles=$(cd "$root" && find . "${patch_filter[@]}" | wc -l)
   log "  Applied $nfiles files."
 
   grep -q "lepdf1" "$mg5dir/Template/LO/Cards/run_card.dat" \
@@ -1003,6 +1011,15 @@ EOF
       https://madgraph.mi.infn.it/Downloads/MG5aMC_PY8_interface/MG5aMC_PY8_interface_V1.3.tar.gz
 EOF
   fi
+  cat >&2 << EOF
+
+This installer applies modified copies of MG5_aMC and (option 2) Pythia 8
+files to the official releases. The modified Pythia files are GPL
+v2-or-later; the modified MG5_aMC files keep the MadGraph5_aMC@NLO license;
+the installer and examples are MIT. See $SCRIPT_DIR/LICENSE,
+$SCRIPT_DIR/licenses/ and patches/*/MODIFICATIONS.md. Neither patch is
+endorsed by the MG5_aMC or Pythia developers.
+EOF
   echo "" >&2
 }
 

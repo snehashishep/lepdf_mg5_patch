@@ -1,6 +1,28 @@
 --- a/include/Pythia8/BeamParticle.h
 +++ b/include/Pythia8/BeamParticle.h
-@@ -203,6 +203,12 @@
+@@ -2,6 +2,21 @@
+ // Copyright (C) 2026 Torbjorn Sjostrand.
+ // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
+ // Please respect the MCnet Guidelines, see GUIDELINES for details.
++// ----------------------------------------------------------------------
++// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
++// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
++// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
++// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
++//
++// New isResolvedLeptonBeam flag and its accessors.
++//
++// Every change is an addition, marked inline with "LEPDF PATCH", and is
++// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
++// (default off); an ordinary PYTHIA run follows the stock code path. The
++// changes are listed in MODIFICATIONS.md, next to this file in the patch
++// distribution. The modifications are licensed under the GNU GPL v2 or
++// later; PYTHIA's linking exception does not cover modified PYTHIA.
++// ----------------------------------------------------------------------
+ 
+ // Header file for information on incoming beams.
+ // ResolvedParton: an initiator or remnant in beam.
+@@ -203,6 +218,12 @@
    double mVMD()       const {return mVMDBeam;}
    double scaleVMD()   const {return scaleVMDBeam;}
    bool isLepton()     const {return isLeptonBeam;}
@@ -13,7 +35,7 @@
    bool isUnresolved() const {return isUnresolvedBeam;}
    // As hadrons here we only count those we know how to handle remnants for.
    bool isHadron()     const {return isHadronBeam;}
-@@ -502,6 +508,15 @@
+@@ -502,6 +523,15 @@
           isBaryonBeam, isGammaBeam;
    int    nValKinds, idVal[3], nVal[3];
  
@@ -31,7 +53,30 @@
    double xqgTot, xqVal, xqgSea, xqCompSum;
 --- a/include/Pythia8/BeamRemnants.h
 +++ b/include/Pythia8/BeamRemnants.h
-@@ -100,6 +100,27 @@
+@@ -2,6 +2,22 @@
+ // Copyright (C) 2026 Torbjorn Sjostrand.
+ // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
+ // Please respect the MCnet Guidelines, see GUIDELINES for details.
++// ----------------------------------------------------------------------
++// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
++// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
++// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
++// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
++//
++// Declares the photon-grid reader and the two Monte Carlo sampling
++// functions.
++//
++// Every change is an addition, marked inline with "LEPDF PATCH", and is
++// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
++// (default off); an ordinary PYTHIA run follows the stock code path. The
++// changes are listed in MODIFICATIONS.md, next to this file in the patch
++// distribution. The modifications are licensed under the GNU GPL v2 or
++// later; PYTHIA's linking exception does not cover modified PYTHIA.
++// ----------------------------------------------------------------------
+ 
+ // Header file for beam-remnants handling.
+ // BeamRemnants: matches the remnants between the two beams.
+@@ -100,6 +116,27 @@
    PartonVertexPtr partonVertexPtr;
    bool doPartonVertex;
  
@@ -61,7 +106,24 @@
  
 --- a/share/Pythia8/xmldoc/BeamRemnants.xml
 +++ b/share/Pythia8/xmldoc/BeamRemnants.xml
-@@ -373,6 +373,38 @@
+@@ -1,4 +1,16 @@
+ <chapter name="Beam Remnants"> 
++<!--
++MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata Sahoo
++and Rameswar Sahu, as part of the LePDF patch for lepton-collider event
++generation with helicity-resolved lepton PDFs (arXiv:2303.16964). THIS FILE
++IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
++
++Registers the five new run-time settings, activating the construction for
++each beam -- which is also what makes PYTHIA's settings database accept them.
++Additions only, each marked "LEPDF PATCH"; see MODIFICATIONS.md in the patch
++distribution. The modifications are licensed under the GNU GPL v2 or later;
++PYTHIA's linking exception does not cover modified PYTHIA.
++-->
+  
+ <h2>Beam Remnants</h2> 
+  
+@@ -373,6 +385,38 @@
  fragmentation function. 
  </parm> 
   
@@ -102,7 +164,31 @@
  <!-- Copyright (C) 2026 Torbjorn Sjostrand --> 
 --- a/src/BeamParticle.cc
 +++ b/src/BeamParticle.cc
-@@ -842,6 +842,18 @@
+@@ -2,6 +2,23 @@
+ // Copyright (C) 2026 Torbjorn Sjostrand.
+ // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
+ // Please respect the MCnet Guidelines, see GUIDELINES for details.
++// ----------------------------------------------------------------------
++// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
++// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
++// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
++// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
++//
++// Suppresses the ordinary lepton valence-content bookkeeping for a
++// resolved-lepton beam (remnantFlavours() returns immediately, so no
++// spurious second copy of the beam lepton enters the remnant).
++//
++// Every change is an addition, marked inline with "LEPDF PATCH", and is
++// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
++// (default off); an ordinary PYTHIA run follows the stock code path. The
++// changes are listed in MODIFICATIONS.md, next to this file in the patch
++// distribution. The modifications are licensed under the GNU GPL v2 or
++// later; PYTHIA's linking exception does not cover modified PYTHIA.
++// ----------------------------------------------------------------------
+ 
+ // Function definitions (not found in the header) for the
+ // BeamParticle class.
+@@ -842,6 +859,18 @@
    // No need for remnants with unresolved photon from leptons.
    else if ( isLeptonBeam && gammaMode == 2) return true;
  
@@ -123,7 +209,29 @@
      nValLeft[i] = nVal[i];
 --- a/src/BeamRemnants.cc
 +++ b/src/BeamRemnants.cc
-@@ -7,6 +7,9 @@
+@@ -2,11 +2,31 @@
+ // Copyright (C) 2026 Torbjorn Sjostrand.
+ // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
+ // Please respect the MCnet Guidelines, see GUIDELINES for details.
++// ----------------------------------------------------------------------
++// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
++// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
++// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
++// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
++//
++// The remnant construction itself: grid loading, companion-density
++// sampling, and the per-event initiator/remnant assignment for every
++// resolved-constituent species.
++//
++// Every change is an addition, marked inline with "LEPDF PATCH", and is
++// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
++// (default off); an ordinary PYTHIA run follows the stock code path. The
++// changes are listed in MODIFICATIONS.md, next to this file in the patch
++// distribution. The modifications are licensed under the GNU GPL v2 or
++// later; PYTHIA's linking exception does not cover modified PYTHIA.
++// ----------------------------------------------------------------------
+ 
+ // Function definitions (not found in the header) for the
  // BeamRemnants class.
  
  #include "Pythia8/BeamRemnants.h"
@@ -133,7 +241,7 @@
  
  namespace Pythia8 {
  
-@@ -85,6 +88,28 @@
+@@ -85,6 +105,28 @@
    doPartonVertex      = flag("PartonVertex:setVertex")
                       && (partonVertexPtr != 0);
  
@@ -162,7 +270,7 @@
    // Done.
    return true;
  
-@@ -92,6 +117,222 @@
+@@ -92,6 +134,222 @@
  
  //--------------------------------------------------------------------------
  
@@ -385,7 +493,7 @@
  // Select the flavours/kinematics/colours of the two beam remnants.
  // Notation: iPar = all partons, iSys = matched systems of two beams,
  //           iRem = additional partons in remnants.
-@@ -356,6 +597,265 @@
+@@ -356,6 +614,265 @@
    // For resolved leptons add either photon or scattered lepton as a remnant.
    if (beamA.isLepton() && beamB.isLepton()) {
  
@@ -653,7 +761,29 @@
  
 --- a/src/BeamSetup.cc
 +++ b/src/BeamSetup.cc
-@@ -549,6 +549,14 @@
+@@ -2,6 +2,21 @@
+ // Copyright (C) 2026 Torbjorn Sjostrand.
+ // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
+ // Please respect the MCnet Guidelines, see GUIDELINES for details.
++// ----------------------------------------------------------------------
++// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
++// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
++// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
++// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
++//
++// Wires the new flags into each BeamParticle at initialization.
++//
++// Every change is an addition, marked inline with "LEPDF PATCH", and is
++// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
++// (default off); an ordinary PYTHIA run follows the stock code path. The
++// changes are listed in MODIFICATIONS.md, next to this file in the patch
++// distribution. The modifications are licensed under the GNU GPL v2 or
++// later; PYTHIA's linking exception does not cover modified PYTHIA.
++// ----------------------------------------------------------------------
+ 
+ // Function definitions (not found in the header) for the BeamSetup class.
+ 
+@@ -549,6 +564,14 @@
      beamB.init( idB, pzBcm, eBcm, mB, pdfBPtr, pdfHardBPtr,
        isUnresolvedB, flavSelPtr);
  

@@ -2,6 +2,21 @@
 // Copyright (C) 2026 Torbjorn Sjostrand.
 // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
 // Please respect the MCnet Guidelines, see GUIDELINES for details.
+// ----------------------------------------------------------------------
+// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
+// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
+// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
+// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
+//
+// New isResolvedLeptonBeam flag and its accessors.
+//
+// Every change is an addition, marked inline with "LEPDF PATCH", and is
+// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
+// (default off); an ordinary PYTHIA run follows the stock code path. The
+// changes are listed in MODIFICATIONS.md, next to this file in the patch
+// distribution. The modifications are licensed under the GNU GPL v2 or
+// later; PYTHIA's linking exception does not cover modified PYTHIA.
+// ----------------------------------------------------------------------
 
 // Header file for information on incoming beams.
 // ResolvedParton: an initiator or remnant in beam.

@@ -19,7 +19,7 @@ This repository contains the two patches, an installer that applies them and
 builds the rest of the stack, and five worked examples that reproduce results
 from the accompanying paper.
 
-> **Paper:** *[title, authors, arXiv number to be added]*. Appendices A–C
+> **Paper:** *[title, authors, arXiv number to be added]*. Appendices A–D
 > of the paper document every modified file; this README covers
 > installation and usage.
 
@@ -33,6 +33,9 @@ patches/
   mg5/                        the 14 patched/new MG5_aMC v3.5.16 files, laid out as in the MG5 tree
   pythia8317/                 the 6 patched Pythia 8.317 files, laid out as in the Pythia tree
   diffs/                      the same changes as unified diffs against stock sources (for reading)
+                              each of the two directories has its own LICENSE and MODIFICATIONS.md
+LICENSE                       which terms apply to which files (MIT, MG5_aMC, GPL v2-or-later)
+licenses/                     verbatim upstream license texts and the MCnet Guidelines
 docs/
   PATCH_NOTES_v2.md           development notes: x -> 1 calibration and neutrino spin-state fix
   PATCH_NOTES_v3.md           development notes: lepdf_xsafe as a run-card parameter
@@ -481,6 +484,47 @@ limited by statistics; raise `NEVENTS` to populate the tail.
 | Table 12 total, 10 TeV (ex. 05) | 2228 fb | 2225.5 fb |
 | Zh, LePDF $W^+W^-$ fusion / $\mu\mu$ (ex. 04) | 21.96 / 0.154 fb | 21.8 / 0.15 fb |
 | Zh, EVA $W^+W^-$ fusion / no-PDF $\mu^-\mu^+$ (ex. 04) | 28.23 / 0.1227 fb | 28.1 / 0.123 fb |
+
+---
+
+## License
+
+This repository is not a single work under a single license. Three sets of
+terms apply, and [`LICENSE`](LICENSE) states which files fall under each:
+
+| Files | Terms |
+|---|---|
+| The installer, the examples, the docs, and the two new files `lepdf_interface.f` and `lepdf_pdfsets.index` | MIT |
+| `patches/mg5/**` (modified MG5_aMC v3.5.16 files) | the MadGraph5_aMC@NLO license (University of Illinois/NCSA-adapted) |
+| `patches/pythia8317/**` (modified Pythia 8.317 sources) | GNU GPL v2 or later |
+
+Verbatim upstream license texts are in [`licenses/`](licenses/), together
+with the MCnet Guidelines that Pythia is distributed with.
+
+**This repository distributes a modified Pythia 8.317.** The six files in
+`patches/pythia8317/` change Pythia's beam-particle and beam-remnant
+handling so that a lepton beam resolved by an external helicity-dependent
+lepton PDF gets a physically complete remnant — stock Pythia cannot build
+one, which is why the change exists. Each of the six files carries a notice
+below the upstream Pythia header naming the modifying authors, the date and
+the reason (GPL v2 §2(a)), every change site is marked with a `LEPDF PATCH`
+comment, and
+[`patches/pythia8317/MODIFICATIONS.md`](patches/pythia8317/MODIFICATIONS.md)
+lists them per file. The changes are additions only, inert unless a beam is
+explicitly declared resolved, so an ordinary Pythia run is unaffected.
+Because these files are modified Pythia, Pythia's linking exception does not
+apply to them and they carry plain GPL v2-or-later; the complete
+corresponding source is the official Pythia 8.317 release with these files
+substituted in, which is what the installer does. Results obtained with the
+patch should be reported as Pythia 8.317 *with this patch*, not as results of
+the official release.
+
+Both patches are independent and unofficial. Neither is endorsed by or
+affiliated with the MadGraph5_aMC@NLO or Pythia developers.
+
+The LePDF grids themselves are GPL v3 and are **not** redistributed here;
+the installer downloads them from the
+[LePDF repository](https://github.com/DavidMarzocca/LePDF) (tag v1.2).
 
 ---
 

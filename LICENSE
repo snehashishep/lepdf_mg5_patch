@@ -1,0 +1,183 @@
+LePDF for MadGraph5_aMC@NLO and Pythia8 -- licensing
+====================================================
+
+This repository is not a single work under a single license. It holds
+
+  * original work by the authors of this patch, and
+  * modified copies of files from two upstream projects, which keep the
+    licenses of those projects.
+
+The three sections below state which terms apply to which files. Nothing
+here grants rights over the upstream projects beyond what their own
+licenses grant, and nothing here removes any right they grant.
+
+Verbatim copies of the upstream license texts are in licenses/.
+
+
+--------------------------------------------------------------------
+1. Original work -- MIT
+--------------------------------------------------------------------
+
+Applies to every file in this repository EXCEPT those listed in sections
+2 and 3, i.e. to
+
+  install_lepdf_stack.sh
+  examples/**
+  docs/**
+  README.md, LICENSE, patches/*/MODIFICATIONS.md
+  patches/mg5/Template/LO/Source/lepdf_interface.f        (a new file)
+  patches/mg5/Template/LO/SubProcesses/lepdf_pdfsets.index (a new file)
+
+The last two are new files that the installer adds to the MG5_aMC tree.
+They contain no upstream code and are original work, so they are MIT like
+the rest; they are also compatible with redistribution inside an MG5_aMC
+tree, whose license is likewise permissive.
+
+MIT License
+
+Copyright (c) 2026 Kirtiman Ghosh, Snehashis Parashar, Debabrata Sahoo
+and Rameswar Sahu
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+--------------------------------------------------------------------
+2. Modified MadGraph5_aMC@NLO files -- the MadGraph5_aMC@NLO license
+--------------------------------------------------------------------
+
+Applies to:
+
+  patches/mg5/**  (except the two new files named in section 1)
+  patches/diffs/mg5_aMC_v3.5.16_lepdf.diff
+
+These are modified copies of files from MadGraph5_aMC@NLO v3.5.16,
+Copyright (c) 2009, 2013 the MadTeam, distributed under the MadGraph5_aMC@NLO
+open source license (adapted from the University of Illinois/NCSA license).
+Full text: licenses/MADGRAPH5_aMC.LICENSE.txt. Modifications are
+Copyright (c) 2026 Kirtiman Ghosh, Snehashis Parashar, Debabrata Sahoo and
+Rameswar Sahu, and are offered under the same license, so that these files
+can be redistributed on exactly the terms the MadTeam grants.
+
+That license permits modification and redistribution. In meeting its
+conditions, this repository:
+
+  1. retains the MadGraph5_aMC@NLO copyright notice and license reference in
+     the header of every modified file, unchanged;
+  2. ships the license text in licenses/MADGRAPH5_aMC.LICENSE.txt, so it
+     accompanies any redistribution of these files;
+  3. does not use the name "MadTeam", the names of the MadGraph5_aMC@NLO
+     authors, or their institutions to endorse or promote this patch. This
+     patch is an independent, unofficial modification and is not endorsed
+     by or affiliated with the MadGraph5_aMC@NLO developers.
+
+The modified files are listed, with the reason for each change, in
+patches/mg5/MODIFICATIONS.md.
+
+
+--------------------------------------------------------------------
+3. Modified Pythia 8 files -- GNU GPL v2 or later
+--------------------------------------------------------------------
+
+Applies to:
+
+  patches/pythia8317/**
+  patches/diffs/pythia8317_lepdf.diff
+
+These are modified copies of source files from PYTHIA 8.317,
+Copyright (C) 2026 Torbjorn Sjostrand, licensed under the GNU General
+Public License version 2 or later. Full text: licenses/PYTHIA8.COPYING.txt.
+
+Modifications are Copyright (C) 2026 Kirtiman Ghosh, Snehashis Parashar,
+Debabrata Sahoo and Rameswar Sahu, and are released under the GNU General
+Public License version 2 or later -- the GPL requires this, and we would
+have chosen it anyway.
+
+Two points of substance:
+
+  * PYTHIA's linking exception does NOT apply to these files. Clause 3 of
+    that exception states that it covers only unmodified PYTHIA, and that
+    "any modifications to PYTHIA itself must be licensed under the GNU
+    General Public License without this exception". These files are
+    modified PYTHIA, so they carry plain GPL v2-or-later.
+
+  * Complete corresponding source. These six files are only the changed
+    part of PYTHIA. The complete corresponding source of the patched
+    PYTHIA is the official PYTHIA 8.317 release, from
+    https://pythia.org/download/pythia83/pythia8317.tgz (or
+    https://gitlab.com/Pythia8/releases, tag pythia8317), with these six
+    files substituted in -- which is exactly what install_lepdf_stack.sh
+    does. Anyone who redistributes a built or patched PYTHIA based on this
+    repository must pass on that source, or a written offer for it, under
+    the GPL.
+
+MCnet Guidelines
+----------------
+
+PYTHIA is also distributed with the MCnet Guidelines for Event Generator
+Authors and Users, shipped verbatim here as
+licenses/PYTHIA8.GUIDELINES.txt. They are not legally binding (the license
+is the GPL alone), but they are the authors' stated expectations and this
+project follows them:
+
+  1.1  No independent fork is intended. This repository distributes a small
+       patch against a specific release, not a maintained parallel PYTHIA.
+       Suspected bugs found in PYTHIA itself are reported to the PYTHIA
+       authors.
+  1.2  Only the modified files are redistributed here; PYTHIA itself is
+       downloaded from its official source at install time, in its entirety
+       and unmodified, and patched locally.
+  1.3  Each modified file carries, below the upstream PYTHIA header, a
+       notice naming the modifying authors, the date and the reason (this
+       is also what GPL v2 section 2(a) requires); each individual change
+       site carries a "LEPDF PATCH" comment, and the changes are listed per
+       file in patches/pythia8317/MODIFICATIONS.md. THIS IS A MODIFIED PYTHIA:
+       the beam-remnant and beam-particle handling is changed so that a
+       lepton beam resolved by an external helicity-dependent lepton PDF
+       gets a physically complete remnant. Stock PYTHIA cannot build such a
+       remnant, which is why the change exists. Results obtained with this
+       patch must not be presented as results of the official PYTHIA
+       release.
+  1.5  No copyright notice, reference or copyright-related program message
+       has been removed or altered. PYTHIA prints its own banner
+       unmodified.
+  2.x  Citation: see the "Citing" section of README.md, which asks for
+       PYTHIA, MG5_aMC@NLO, LePDF and this patch, and names the exact
+       versions (MG5_aMC v3.5.16, PYTHIA 8.317, LePDF v1.2) so that
+       published results are reproducible.
+
+
+--------------------------------------------------------------------
+4. Software this repository does NOT redistribute
+--------------------------------------------------------------------
+
+install_lepdf_stack.sh downloads these at install time; they are not part
+of this repository and keep their own licenses. No code from them is
+included here.
+
+  MadGraph5_aMC@NLO v3.5.16   MadGraph5_aMC@NLO license (NCSA-adapted)
+  PYTHIA 8.317                GNU GPL v2 or later (+ linking exception)
+  LePDF v1.2 (PDF grids)      GNU GPL v3
+                              https://github.com/DavidMarzocca/LePDF
+  HepMC2 / HepMC3             GNU GPL v3 / LGPL v3 (as released by HepMC)
+  MG5aMC_PY8_interface v1.3   as released by the MadGraph5_aMC@NLO authors
+
+A note on LePDF: its grids are GPL v3 data files, read at run time and
+never copied into this repository. Combining them with the GPL
+v2-or-later PYTHIA code is unproblematic, since "or later" permits
+distribution under GPL v3 terms.

@@ -1,0 +1,24 @@
+The files in this directory are MODIFIED PYTHIA 8.317 SOURCES.
+
+  Upstream: PYTHIA 8.317, Copyright (C) 2026 Torbjorn Sjostrand.
+  License:  GNU General Public License version 2 or later.
+            Full text: ../../licenses/PYTHIA8.COPYING.txt
+
+  Modifications: Copyright (C) 2026 Kirtiman Ghosh, Snehashis Parashar,
+  Debabrata Sahoo and Rameswar Sahu,
+  released under the GNU General Public License version 2 or later.
+
+PYTHIA's linking exception does not apply to these files: clause 3 of that
+exception excludes modified PYTHIA. They are under plain GPL v2-or-later.
+
+These six files are only the changed part of PYTHIA. The complete
+corresponding source is the official PYTHIA 8.317 release
+(https://pythia.org/download/pythia83/pythia8317.tgz, or
+https://gitlab.com/Pythia8/releases at tag pythia8317) with these files
+substituted in. If you redistribute a patched or built PYTHIA based on
+this, you must pass that source on, or a written offer for it, under the
+GPL.
+
+What was changed and why: MODIFICATIONS.md in this directory.
+MCnet Guidelines: ../../licenses/PYTHIA8.GUIDELINES.txt
+Repository-wide licensing: ../../LICENSE
