@@ -76,11 +76,17 @@ version.
 
 1. Get an unmodified MG5_aMC v3.5.16 and unpack it anywhere:
 
-   ```bash tar xzf MG5_aMC_v3.5.16.tar.gz        # -> MG5_aMC_v3_5_16/ ```
+   ```bash
+   tar xzf MG5_aMC_v3.5.16.tar.gz        # -> MG5_aMC_v3_5_16/
+   ```
 
 2. Clone this repository and run the installer from it:
 
-   ```bash git clone <repository URL> lepdf_mg5_patch cd lepdf_mg5_patch ./install_lepdf_stack.sh ```
+   ```bash
+   git clone https://github.com/snehashishep/lepdf_mg5_patch
+   cd lepdf_mg5_patch
+   ./install_lepdf_stack.sh
+   ```
 
    The installer checks the build tools, lists every package it needs and
    where it comes from, and asks whether to download the public ones itself
@@ -99,7 +105,10 @@ version.
 
    To run it without prompts:
 
-   ```bash ./install_lepdf_stack.sh --option 2 --mg5dir /path/to/MG5_aMC_v3_5_16 --fetch auto --jobs 8 ```
+   ```bash
+   ./install_lepdf_stack.sh --option 2 \
+       --mg5dir /path/to/MG5_aMC_v3_5_16 --fetch auto --jobs 8
+   ```
 
    Other flags: `--workdir DIR` (where downloads and the build area go;
    defaults to this repository, and both are git-ignored), `--force` (rebuild

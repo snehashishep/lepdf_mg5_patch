@@ -61,7 +61,12 @@ Notes that bear on using the patch, from the same appendix:
 * Activating the construction also requires `PartonLevel:MPI = off`,
   `PartonLevel:ISR = off` and `Check:beams = off`, since a resolved-lepton
   beam is not one PYTHIA's own beam-consistency bookkeeping can validate.
-  **None of these three is enforced automatically.**
+  **The patched PYTHIA does not enforce any of the three itself.** For a run
+  driven through MG5_aMC they are set for you: the installer's hook in
+  `madevent_interface.py` adds all three, plus `LEPDF:resolvedBeamA/B` and
+  `LEPDF:photonGridA/B`, to the Pythia8 command file whenever the run card
+  has `lepdf1`/`lepdf2` active. Driving the patched PYTHIA directly means
+  setting all of them by hand.
 * Of the five registered settings, four are read: `LEPDF:resolvedBeamA/B`
   (activate the construction per beam) and `LEPDF:photonGridA/B` (the grid
   file each beam's photon-PDF reader consumes). The fifth,
