@@ -37,48 +37,9 @@
      %(ebeam1)s     = ebeam1  ! beam 1 total energy in GeV
      %(ebeam2)s     = ebeam2  ! beam 2 total energy in GeV
 #*********************************************************************
-# LePDF: helicity-resolved lepton PDF (arXiv:2303.16964)              *
-#                                                                     *
-# Activates a HELICITY-RESOLVED muon (or other lepton) parton        *
-# density, folded directly into the matrix element per initial       *
-# helicity configuration, INSTEAD OF the ordinary (helicity-averaged) *
-# PDF selected via pdlabel/pdlabel1/pdlabel2 below.                   *
-#                                                                     *
-# HOW TO USE, PER BEAM TYPE:                                         *
-#  * Muon collider (both beams LePDF-polarized): set lpp1=4, lpp2=-4  *
-#    (or the reverse), pdlabel=none, and BOTH lepdf1=True, lepdf2=True*
-#  * Ordinary proton beams (lpp1=1, lpp2=1, pdlabel=nn23lo1 etc.):    *
-#    leave lepdf1=False, lepdf2=False (the defaults) - this section   *
-#    is then completely inert, byte-identical to stock MadGraph.     *
-#  * Mixed beam (e.g. one LePDF muon beam + one ordinary proton       *
-#    beam): activate lepdfN=True ONLY for the LePDF-driven beam,      *
-#    leave the other at its default False.                           *
-#                                                                     *
-# GRID SELECTION PER BEAM (priority order, highest first):            *
-#   1) lepdf_fileN non-blank  -> use that grid file verbatim          *
-#   2) lepdf_idN > 0          -> catalog lookup in                    *
-#                                lepdf_pdfsets.index (1=mu-, 2=mu+)    *
-#   3) neither set            -> auto-inferred from sign(lppN):       *
-#                                positive->mu- grid, negative->mu+    *
-#                                                                     *
-# IMPORTANT: for a LePDF-active beam, also set pdlabel=none below     *
-# (prevents MadGraph auto-correcting pdlabel to 'eva', which does not *
-# support quark/gluon initial states and will crash for any process  *
-# beyond pure lepton-lepton annihilation). use_syst is automatically  *
-# forced to False whenever lepdf1 or lepdf2 is True (MadGraph's       *
-# systematics/PDF-uncertainty module is not compatible with LePDF).   *
-#                                                                     *
-# lepdf_xsafe: the LePDF grid's tabulated valence-lepton density rises*
-# by many orders of magnitude in the last part of x-space (a         *
-# discretized proxy for the Sudakov-suppressed residual of the       *
-# elastic delta(1-x) boundary condition). Below lepdf_xsafe, the raw  *
-# grid interpolation is used unchanged; at or above it, that region  *
-# is replaced by a sum-rule-calibrated flat correction instead of    *
-# being interpolated directly, since doing so was found to           *
-# manufacture spurious extra probability that grows with the         *
-# factorization scale. Default 0.9999 was not subjected to a         *
-# systematic stability scan; if in doubt, rerun with a second value   *
-# (e.g. 0.999) and compare.                                          *
+# LePDF: helicity-resolved lepton PDFs (arXiv:2303.16964)            *
+# Per LePDF beam: lepdfN=True and pdlabel=none; else inert.          *
+# Grid: lepdf_fileN > lepdf_idN (lepdf_pdfsets.index) > sign(lppN)   *
 #*********************************************************************
      %(lepdf1)s   = lepdf1      ! activate helicity-resolved LePDF flux, beam 1
      %(lepdf2)s   = lepdf2      ! activate helicity-resolved LePDF flux, beam 2

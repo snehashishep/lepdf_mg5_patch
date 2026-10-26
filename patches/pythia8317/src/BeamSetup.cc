@@ -2,21 +2,8 @@
 // Copyright (C) 2026 Torbjorn Sjostrand.
 // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
 // Please respect the MCnet Guidelines, see GUIDELINES for details.
-// ----------------------------------------------------------------------
-// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
-// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
-// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
-// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
-//
-// Wires the new flags into each BeamParticle at initialization.
-//
-// Every change is an addition, marked inline with "LEPDF PATCH", and is
-// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
-// (default off); an ordinary PYTHIA run follows the stock code path. The
-// changes are listed in MODIFICATIONS.md, next to this file in the patch
-// distribution. The modifications are licensed under the GNU GPL v2 or
-// later; PYTHIA's linking exception does not cover modified PYTHIA.
-// ----------------------------------------------------------------------
+// MODIFIED Aug 2026 for LePDF (arXiv:2303.16964) by K. Ghosh, S. Parashar,
+// D. Sahoo, R. Sahu. Not part of official PYTHIA; changes under GPL v2+.
 
 // Function definitions (not found in the header) for the BeamSetup class.
 
@@ -564,11 +551,7 @@ bool BeamSetup::initBeams(bool doNonPertIn, StringFlav* flavSelPtr) {
     beamB.init( idB, pzBcm, eBcm, mB, pdfBPtr, pdfHardBPtr,
       isUnresolvedB, flavSelPtr);
 
-    // LEPDF PATCH: pick up the resolved-lepton (LePDF) flag from plain
-    // Pythia8 settings (registered in share/Pythia8/xmldoc/BeamRemnants.xml
-    // as LEPDF:resolvedBeamA / LEPDF:resolvedBeamB, default off), so it
-    // can be turned on with a single line in pythia8_card.dat with no
-    // C++-level driver changes needed.
+    // LEPDF PATCH: resolved-lepton flags from LEPDF:resolvedBeamA/B.
     beamA.setResolvedLepton( flag("LEPDF:resolvedBeamA") );
     beamB.setResolvedLepton( flag("LEPDF:resolvedBeamB") );
 

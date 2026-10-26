@@ -115,18 +115,7 @@ c     if no matching ensure that no pdfreweight are done
      $     sign((abs(pol(1))-1)*100,pol(1)),
      $     sign((abs(pol(2))-1)*100,pol(2))
 
-c
-c     LePDF: resolve and load the helicity-resolved grid for each beam
-c     that requests it (lepdf1/lepdf2 from run_card.dat). Priority for
-c     grid selection, per beam: explicit lepdf_fileN (if non-blank) >
-c     catalog lookup of lepdf_idN (via lepdf_pdfsets.index) > auto-infer
-c     from sign(lpp(N)) using a fixed naming convention.
-c
-c     Must be set BEFORE any lepdf_resolve_and_load call below: loading
-c     a grid triggers LEPDF_COMPUTE_RESCALE, which reads LEPDF_XSAFE
-c     during calibration -- setting it afterward would leave that
-c     calibration permanently based on the module's default instead of
-c     the run_card value.
+c     LePDF: set x_safe (read while loading), then load each active grid.
       if (lepdf_xsafe_rc.le.0d0.or.lepdf_xsafe_rc.ge.1d0) then
          write(*,*) 'LePDF: lepdf_xsafe must satisfy 0<x<1, got ',
      $        lepdf_xsafe_rc,' -- using default 0.99 instead'
@@ -163,7 +152,7 @@ c     the run_card value.
 c !!! Default behavior changed (MH, Aug. 07) !!!
 c If no pdf, read the param_card and use the value from there and
 c order of alfas running = 2
-c !!! Lepton PDF patch start !!!
+c     LePDF: no pdfwrap for LePDF beams; alpha_s(MZ) is taken from the grid.
       if((lpp(1).ne.0.and..not.lepdf_active(1)).or.
      $   (lpp(2).ne.0.and..not.lepdf_active(2))) then
           write(*,*) 'A PDF is used, so alpha_s(MZ) is going to be modified'
@@ -185,7 +174,7 @@ c !!! Lepton PDF patch start !!!
              asmz = new_asmz
           endif
       endif
-c !!! Lepton PDF patch end !!!
+c !!! end of modification !!!
 
 C     If use_syst, ensure that all variational parameters are 1
 c           In principle this should be always the case since the

@@ -1,16 +1,6 @@
 <chapter name="Beam Remnants"> 
-<!--
-MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata Sahoo
-and Rameswar Sahu, as part of the LePDF patch for lepton-collider event
-generation with helicity-resolved lepton PDFs (arXiv:2303.16964). THIS FILE
-IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
-
-Registers the five new run-time settings, activating the construction for
-each beam -- which is also what makes PYTHIA's settings database accept them.
-Additions only, each marked "LEPDF PATCH"; see MODIFICATIONS.md in the patch
-distribution. The modifications are licensed under the GNU GPL v2 or later;
-PYTHIA's linking exception does not cover modified PYTHIA.
--->
+<!-- MODIFIED Aug 2026 for LePDF (arXiv:2303.16964) by K. Ghosh, S. Parashar,
+     D. Sahoo, R. Sahu. Not part of official PYTHIA; changes under GPL v2+. -->
  
 <h2>Beam Remnants</h2> 
  

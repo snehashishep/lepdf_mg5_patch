@@ -2,23 +2,8 @@
 // Copyright (C) 2026 Torbjorn Sjostrand.
 // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
 // Please respect the MCnet Guidelines, see GUIDELINES for details.
-// ----------------------------------------------------------------------
-// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
-// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
-// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
-// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
-//
-// Suppresses the ordinary lepton valence-content bookkeeping for a
-// resolved-lepton beam (remnantFlavours() returns immediately, so no
-// spurious second copy of the beam lepton enters the remnant).
-//
-// Every change is an addition, marked inline with "LEPDF PATCH", and is
-// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
-// (default off); an ordinary PYTHIA run follows the stock code path. The
-// changes are listed in MODIFICATIONS.md, next to this file in the patch
-// distribution. The modifications are licensed under the GNU GPL v2 or
-// later; PYTHIA's linking exception does not cover modified PYTHIA.
-// ----------------------------------------------------------------------
+// MODIFIED Aug 2026 for LePDF (arXiv:2303.16964) by K. Ghosh, S. Parashar,
+// D. Sahoo, R. Sahu. Not part of official PYTHIA; changes under GPL v2+.
 
 // Function definitions (not found in the header) for the
 // BeamParticle class.
@@ -859,16 +844,7 @@ bool BeamParticle::remnantFlavours(Event& event, bool isDIS) {
   // No need for remnants with unresolved photon from leptons.
   else if ( isLeptonBeam && gammaMode == 2) return true;
 
-  // LEPDF PATCH: resolved-lepton beam (LePDF). Skip the ordinary lepton
-  // "valence content = the lepton itself" bookkeeping below (which would
-  // otherwise misfire and try to add a spurious second copy of the beam
-  // lepton as a "remnant" whenever the actual LePDF initiator isn't the
-  // lepton itself). Remnant construction (flavour, colour, kinematics)
-  // for a resolved-lepton beam is instead handled directly, per-event,
-  // in BeamRemnants::setKinematics/checkColours, which read the
-  // initiator's colour tags straight from the event record -- so this
-  // function only needs to get out of the way cleanly here and leave no
-  // spurious entries in the beam's resolved-parton bookkeeping.
+  // LEPDF PATCH: remnant of a resolved-lepton beam is built in BeamRemnants.
   if (isLeptonBeam && isResolvedLeptonBeam) return true;
 
   // Find remaining valence quarks.

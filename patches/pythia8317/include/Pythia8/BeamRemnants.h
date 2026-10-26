@@ -2,22 +2,8 @@
 // Copyright (C) 2026 Torbjorn Sjostrand.
 // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
 // Please respect the MCnet Guidelines, see GUIDELINES for details.
-// ----------------------------------------------------------------------
-// MODIFIED August 2026 by Kirtiman Ghosh, Snehashis Parashar, Debabrata
-// Sahoo and Rameswar Sahu, as part of the LePDF patch for lepton-collider
-// event generation with helicity-resolved lepton PDFs (arXiv:2303.16964).
-// THIS FILE IS NOT PART OF THE OFFICIAL PYTHIA RELEASE.
-//
-// Declares the photon-grid reader and the two Monte Carlo sampling
-// functions.
-//
-// Every change is an addition, marked inline with "LEPDF PATCH", and is
-// inert unless a beam is declared resolved via LEPDF:resolvedBeamA/B
-// (default off); an ordinary PYTHIA run follows the stock code path. The
-// changes are listed in MODIFICATIONS.md, next to this file in the patch
-// distribution. The modifications are licensed under the GNU GPL v2 or
-// later; PYTHIA's linking exception does not cover modified PYTHIA.
-// ----------------------------------------------------------------------
+// MODIFIED Aug, Oct 2026 for LePDF (arXiv:2303.16964) by K. Ghosh,
+// S. Parashar, D. Sahoo, R. Sahu. Not part of official PYTHIA; GPL v2+.
 
 // Header file for beam-remnants handling.
 // BeamRemnants: matches the remnants between the two beams.
@@ -38,6 +24,7 @@
 #include "Pythia8/PartonVertex.h"
 #include "Pythia8/PhysicsBase.h"
 #include "Pythia8/PythiaStdlib.h"
+#include "Pythia8/ResonanceDecays.h" // LEPDF PATCH: W-remnant decays.
 #include "Pythia8/Settings.h"
 #include "Pythia8/StringLength.h"
 
@@ -116,8 +103,7 @@ private:
   PartonVertexPtr partonVertexPtr;
   bool doPartonVertex;
 
-  // LEPDF PATCH: photon-PDF grid for companion-density sampling.
-  // Stores x*f_gamma/lepton(x,Q) read from a LePDF .dat file.
+  // LEPDF PATCH: LePDF photon grid, x*f_gamma(x,Q), for companion sampling.
   struct LepdfPhotonGrid {
     bool ready = false;
     int nx = 0, nq = 0;
@@ -129,13 +115,19 @@ private:
     double xf(double x, double Q) const;
   };
   LepdfPhotonGrid lepdfGridA, lepdfGridB;
-  // Sample x_companion from the unit-normalised companion density.
-  // mLep: beam lepton mass (0.1056584 for muon, 0.000511 for electron) --
-  // used only in the WW fallback when no grid is loaded.
+  // Sample x_companion above xcLow; mLep enters only the WW fallback.
   double sampleCompanionX(double xs, double Q,
-    const LepdfPhotonGrid& grid, double mLep = 0.1056584);
+    const LepdfPhotonGrid& grid, double mLep = 0.1056584,
+    double xcLow = 0.);
   // Sample radiation z from P_{q->qg} kernel via accept-reject.
   double sampleRadiationZ(double xg);
+  // Put massive remnants on shell, decay W remnants; false = drop event.
+  bool lepdfOnShell(Event& event, const int iBeg[3], const int iEnd[3],
+    const int iW[3]);
+  // Decayer for W remnants.
+  ResonanceDecays lepdfResDecays;
+  // Hard process of the last dropped event (its retries stay dropped).
+  vector<double> lepdfVetoKey;
 
   // Do the kinematics of the collision subsystems and two beam remnants.
   bool setKinematics( Event& event);

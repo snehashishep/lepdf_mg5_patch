@@ -4669,25 +4669,7 @@ class ProcessExporterFortranME(ProcessExporterFortran):
                  T=T*(2d0-ABS(POL(%(bid)i)))
                ENDIF """ % {'bid': i+1}
 
-        # ================= LePDF PATCH =========================
-        # Fold the helicity-resolved LePDF flux for this helicity config I,
-        # for whichever beam(s) have LEPDF_ACTIVE(.)=.TRUE. at run time (the
-        # flag itself is only known from run_card.dat at run time, so the
-        # IF(LEPDF_ACTIVE(.)) guards below are always emitted; they are
-        # no-ops -- T is multiplied by exactly 1 via the untouched ELSE
-        # path below -- whenever the corresponding beam is not LePDF-driven).
-        # IPDG1/IPDG2 are this process's actual initial-state PDG codes,
-        # fixed at generation time; NHEL(1,I)/NHEL(2,I) are this specific
-        # configuration's initial helicities, known only at the call site.
-        #
-        # CRITICAL: LEPDF_XF returns x*f(x,Q) (matching the LePDF grid's
-        # own storage convention). But PDG2PDF -- confirmed directly from
-        # pdg2pdf_lhapdf6.f, which explicitly does "pdg2pdf = pdg2pdf/x"
-        # after calling LHAPDF's xfxQ (itself x*f by LHAPDF convention) --
-        # returns the BARE f(x,Q), and that is the convention the rest of
-        # DSIG1/auto_dsig1.f's flux multiplication (PD(IPROC)=MUP1*MUM2,
-        # no further division anywhere) assumes. Divide by XBK(ibeam) here
-        # so LEPDF_XF's contribution matches PDG2PDF's convention exactly.
+        # LePDF: weight T by each active beam's helicity flux (LEPDF_XF is x*f, so /XBK).
         ipdg1 = matrix_element.get('processes')[0].get_initial_pdg(1)
         ipdg2 = matrix_element.get('processes')[0].get_initial_pdg(2)
         replace_dict['beam_polarization'] += """
@@ -4698,7 +4680,6 @@ class ProcessExporterFortranME(ProcessExporterFortran):
                T=T*LEPDF_XF(2,%(ipdg2)i,NHEL(2,I),XBK(2),DSQRT(Q2FACT(2)))/XBK(2)
              ENDIF
             """ % {'ipdg1': ipdg1, 'ipdg2': ipdg2}
-        # =========================================================
 
 
 
@@ -4709,23 +4690,13 @@ class ProcessExporterFortranME(ProcessExporterFortran):
                           'iolibs/template_files/split_orders_helping_functions.inc')      
         
         s1,s2 = matrix_element.get_spin_state_initial()
-        # ================= LePDF PATCH =========================
-        # get_helicity_states() (base_objects.py) returns 2 states for ANY
-        # spin-1/2 particle, with no knowledge of chirality restrictions
-        # from the model's coupling structure. A muon genuinely has 2
-        # populated helicity states (both radiate/couple), but an SM
-        # neutrino only ever has ONE physically coupled chirality (the
-        # LePDF grid itself reflects this -- neutrino flux is a single
-        # tabulated column, unlike muL/muR which are split) -- so when
-        # the beam's own initial-state particle is a neutrino/antineutrino,
-        # NB_SPIN_STATE must be 1, not the generic fermion default of 2.
+        # LePDF: an SM neutrino beam has one helicity state, not two.
         ipdg1 = matrix_element.get('processes')[0].get_initial_pdg(1)
         ipdg2 = matrix_element.get('processes')[0].get_initial_pdg(2)
         if abs(ipdg1) in (12, 14, 16):
             s1 = 1
         if abs(ipdg2) in (12, 14, 16):
             s2 = 1
-        # =========================================================
         replace_dict['nb_spin_state1'] = s1
         replace_dict['nb_spin_state2'] = s2
         
@@ -6198,13 +6169,13 @@ class ProcessExporterFortranMEGroup(ProcessExporterFortranME):
         replace_dict['read_write_good_hel'] = self.read_write_good_hel(ncomb)
 
         s1,s2 = matrix_elements[0].get_spin_state_initial()
+        # LePDF: an SM neutrino beam has one helicity state, not two.
         ipdg1 = matrix_elements[0].get('processes')[0].get_initial_pdg(1)
         ipdg2 = matrix_elements[0].get('processes')[0].get_initial_pdg(2)
         if abs(ipdg1) in (12, 14, 16):
             s1 = 1
         if abs(ipdg2) in (12, 14, 16):
             s2 = 1
-        # =========================================================
         replace_dict['nb_spin_state1'] = s1
         replace_dict['nb_spin_state2'] = s2
         

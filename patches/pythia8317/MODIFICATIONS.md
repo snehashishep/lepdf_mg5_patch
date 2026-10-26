@@ -12,8 +12,10 @@ documents the implementation in full.
 **Base release:** PYTHIA 8.317 (official tarball `pythia8317.tgz`).
 **Authors of the modifications:** Kirtiman Ghosh, Snehashis Parashar,
 Debabrata Sahoo and Rameswar Sahu.
-**Date:** August 2026 (files as of 2026-08-21).
-**Total:** 6 files, 527 inserted lines, 0 deleted lines. **No new files** —
+**Date:** August 2026 (files as of 2026-08-21); remnant corrections
+October 2026 (2026-10-26, see below).
+**Total:** 6 files, 669 inserted lines (590 non-blank), 0 deleted lines, as
+counted from `patches/diffs/pythia8317_lepdf.diff`. **No new files** —
 unlike the MG5_aMC side, the entire implementation lives inside the existing
 `BeamRemnants`/`BeamParticle` class pair.
 
@@ -40,8 +42,8 @@ beam a physically complete remnant.
 | `include/Pythia8/BeamParticle.h` | New `isResolvedLeptonBeam` flag and its accessors. |
 | `src/BeamParticle.cc` | Suppresses the ordinary lepton valence-content bookkeeping for a resolved-lepton beam. |
 | `src/BeamSetup.cc` | Wires the new flags into each `BeamParticle` at initialization. |
-| `include/Pythia8/BeamRemnants.h` | Declares the photon-grid reader and the two Monte Carlo sampling functions. |
-| `src/BeamRemnants.cc` | The remnant construction itself: grid loading, companion-density sampling, and the per-event initiator/remnant assignment for every resolved-constituent species. |
+| `include/Pythia8/BeamRemnants.h` | Declares the photon-grid reader, the two Monte Carlo sampling functions, and the on-shell step for massive remnants with its W decayer. |
+| `src/BeamRemnants.cc` | The remnant construction itself: grid loading, companion-density sampling, the per-event initiator/remnant assignment for every resolved-constituent species, and putting massive remnants on shell. |
 
 Notes that bear on using the patch, from the same appendix:
 
@@ -51,7 +53,8 @@ Notes that bear on using the patch, from the same appendix:
   be set explicitly, which `BeamSetup.cc` does from the run-time settings
   immediately after each `BeamParticle` is constructed.
 * The new code in `BeamRemnants` is a nested grid reader,
-  `LepdfPhotonGrid`, plus `sampleCompanionX()` and `sampleRadiationZ()`.
+  `LepdfPhotonGrid`, plus `sampleCompanionX()`, `sampleRadiationZ()` and
+  `lepdfOnShell()`.
   PYTHIA and MG5_aMC share no memory or process state, so the photon-PDF
   lookup is implemented independently here, parsing the same public grid
   format and interpolating it bilinearly in (ln x, ln Q). It returns
@@ -74,6 +77,51 @@ Notes that bear on using the patch, from the same appendix:
   flavour for debugging but is not read anywhere in the patched code: the
   flavour sampling always uses its default, physically correct N_c·e_q²
   weighting.
+
+## Changes of October 2026
+
+An audit of the remnant for every initiator species found three wrong
+constructions, now fixed:
+
+* A **neutrino** initiator was given the beam lepton as remnant (charge
+  conserved, lepton number not). The beam lepton's own charged-current
+  partner (ν_μ in a μ⁻ beam, ν̄_μ in a μ⁺ beam) now leaves a W with the
+  beam's charge (ℓ → ν W); any other neutrino leaves the companion
+  antineutrino plus the beam lepton (Z → νν̄).
+* An **opposite-sign lepton of the beam flavour** (μ⁺ in a μ⁻ beam) was
+  given a photon remnant, so charge was off by two and PYTHIA rejected
+  every such event. It now gets the photon-splitting companion plus the
+  beam lepton, like any other sea lepton.
+* An **opposite-sign W** (W⁺ in a μ⁻ beam) left a massless, undecayed W
+  companion. Its momentum share is now drawn from the same companion
+  density, truncated so that the W stays forward once it is massive.
+
+W remnants are massless and collinear when built, like every remnant. The
+new `lepdfOnShell()` gives them a Breit–Wigner mass, restricted to
+|m − m_W| < 15 Γ_W (MG5_aMC's default `bwcutoff`), by a longitudinal
+reshuffle that keeps every pT = 0 and the total four-momentum exact:
+first between the two remnant groups (as stock PYTHIA does for massive
+lepton-beam remnants), else by a rigid boost of the rest of the event along
+the beam axis (ŝ, all pT and all angles within the hard system unchanged).
+If neither works, the event is dropped: a real W cannot be emitted. Then
+`ResonanceDecays` decays the W. For ν_μ-initiated processes with a
+valence-like lepton in the other beam this drops 0.3–0.6% of the events
+and needs the boost in 2–3.5% of them; nothing is dropped when both
+initiators carry a moderate momentum fraction. A dropped event stays
+dropped (PYTHIA does not resample the W mass on its retries), so it is
+lost with the probability that no W mass in the window fits. **The W
+decay products are not showered**, because the shower has already run
+when the remnants are built. They hadronize normally. In ν-initiated
+events they are often visible: in 15–20% of them they put more than 20 GeV
+of pT into |η| < 2.44.
+
+The same step also puts soft lepton remnants on shell. A remnant lepton is
+built with a massless momentum and its physical mass. PYTHIA's final
+`E = √(m² + p²)` reset in `BeamSetup::boostAndVertex()` then added
+m²/2E of energy, which is visible for a muon below a few GeV (about 4 in
+10⁴ gluon-initiated events). The step runs only when that error would exceed
+10⁻⁷ E_cm, so ordinary events are left exactly as before. Showers of all other
+initiator species are unchanged event by event.
 
 ## Status
 

@@ -24,24 +24,25 @@ modified file is retained unchanged.
 
 The table below is **Table 15** of the accompanying paper, whose
 implementation appendix documents each change in full. Line numbers are
-positions in the *patched* file, one range per modified region.
+positions in the *patched* file, one range per modified region, counting
+code lines only (comment lines at the ends of a region are left out).
 
 ## Modified files (Table 15 of the paper)
 
 | File | Modification | Location |
 |---|---|---|
-| `Template/LO/Source/run.inc` | New shared common block, `LEPDF_ACTIVE(2)`: the per-beam activation flag read everywhere the fold applies. | 110–113 |
-| `Template/LO/Source/setrun.f` | Loads the grid(s) and validates x_safe; corrects a pre-existing bug that queried an external PDF for a LePDF-active beam; cross-checks `param_card.dat` against the grid's own SM parameters. | 9; 39–45; 130–146; 167–187 |
-| `Template/LO/Source/setrun_gen.f` | Same bug fix as `setrun.f`, for the `gensym` executable's independent, manually parsed run card. | 21; 78–89 |
-| `madgraph/iolibs/export_v4.py` | Skips the ordinary flat-flux PDF lines for a LePDF-active beam; distributes the new files to every generated process directory; injects the polarized fold and the `IDEN_EFF` normalization into the generated Fortran; corrects the neutrino spin-state count. | 1766–1775; 4292–4309; 4691–4700; 4711–4727; 6202–6206 |
-| `madgraph/interface/madgraph_interface.py` | Forwards the user's `group_subprocesses` setting into `HelasMultiProcessClass`, previously ignored. | 8433–8436 |
-| `madgraph/various/banner.py` | Registers the seven new run-card parameters; auto-disables `use_syst` when LePDF is active. | 3982–3996; 4320–4326 |
-| `madgraph/iolibs/template_files/matrix_madevent_v4.inc` | Gains access to the grid reader and the activation flag; new `IDEN_EFF` variable implements the corrected normalization. | 13–23; 52; 185–188 |
-| `madgraph/iolibs/template_files/matrix_madevent_group_v4.inc` | Same as the ungrouped template above, plus removal of two common-block declarations made redundant (and, once redundant, Fortran-illegal) by that same change. | 13–23; 53; 237–240 |
+| `Template/LO/Source/run.inc` | New shared common block, `LEPDF_ACTIVE(2)`: the per-beam activation flag read everywhere the fold applies. | 112–113 |
+| `Template/LO/Source/setrun.f` | Loads the grid(s) and validates x_safe; corrects a pre-existing bug that queried an external PDF for a LePDF-active beam; cross-checks `param_card.dat` against the grid's own SM parameters. | 9; 41–45; 119–135; 156–157; 168–175 |
+| `Template/LO/Source/setrun_gen.f` | Same bug fix as `setrun.f`, for the `gensym` executable's independent, manually parsed run card. | 21; 79–86 |
+| `madgraph/iolibs/export_v4.py` | Skips the ordinary flat-flux PDF lines for a LePDF-active beam; distributes the new files to every generated process directory; injects the polarized fold and the `IDEN_EFF` normalization into the generated Fortran; corrects the neutrino spin-state count. | 1770–1775; 4292–4309; 4673–4682; 4694–4699; 6173–6178 |
+| `madgraph/interface/madgraph_interface.py` | Forwards the user's `group_subprocesses` setting into `HelasMultiProcessClass`, previously ignored. | 8435 |
+| `madgraph/various/banner.py` | Registers the seven new run-card parameters; auto-disables `use_syst` when LePDF is active. | 3983–3996; 4320–4326 |
+| `madgraph/iolibs/template_files/matrix_madevent_v4.inc` | Gains access to the grid reader and the activation flag; new `IDEN_EFF` variable implements the corrected normalization. | 14–23; 52; 185–188 |
+| `madgraph/iolibs/template_files/matrix_madevent_group_v4.inc` | Same as the ungrouped template above, plus removal of two common-block declarations made redundant (and, once redundant, Fortran-illegal) by that same change. | 14–23; 53; 237–240 |
 | `madgraph/iolibs/template_files/madevent_makefile_source` | Adds the new Fortran module to the build, with an explicit compile-order dependency. | 17; 77 |
 | `madgraph/iolibs/template_files/madevent_symmetry.f` | Declares the seven run-card parameters, required because this file independently includes `run_card.inc`. | 63–66 |
 | `madgraph/iolibs/template_files/madevent_combine_events.f` | Same declaration-only addition as `madevent_symmetry.f`. | 25–28 |
-| `Template/LO/Cards/run_card.dat` | Inserts the seven new parameters into the always-visible run-card template, immediately after `ebeam1`/`ebeam2`. | 83–89 |
+| `Template/LO/Cards/run_card.dat` | Inserts the seven new parameters into the always-visible run-card template, immediately after `ebeam1`/`ebeam2`. | 44–50 |
 
 The physics sits at two points in `export_v4.py`, both written into the
 generated Fortran through the matrix-element templates: each active beam's
@@ -56,7 +57,7 @@ generic helicity counting reports the generic fermion value of 2.
 
 | File | Purpose |
 |---|---|
-| `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 1139 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `LEPDF_LOAD` and `LEPDF_XF` are the only routines called from outside; see Table 16 of the paper for all thirteen. |
+| `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 927 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `LEPDF_LOAD` and `LEPDF_XF` are the only routines called from outside; see Table 16 of the paper for all thirteen. |
 | `Template/LO/SubProcesses/lepdf_pdfsets.index` | Plain-text catalogue of the eight shipped grids, looked up by `LEPDF_CATALOG_LOOKUP` when a run card selects a set by `lepdf_id1/2` rather than by path. |
 
 ## One further file, patched in place by the installer

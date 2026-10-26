@@ -262,6 +262,12 @@ to it and set the `LEPDF:` options shown above yourself.
   backward evolution through the LePDF history. Observables sensitive to
   forward spectator multiplicity or kinematics depend on the remnant model.
   See the paper's section on the resolved-lepton beam remnant.
+- **Neutrino-initiated events carry a decayed W remnant.** The W is put on
+  shell and decayed but not showered, and its decay products often reach
+  the central detector. When there is no room for an on-shell W
+  (0.3–0.6% of ν_μ-initiated events with a valence-like lepton on the
+  other side) the event is dropped, so normalise showered samples to the
+  accepted events. See `patches/pythia8317/MODIFICATIONS.md`.
 
 ---
 

@@ -75,10 +75,7 @@ c
       if(pdlabel.eq.'''lhapdf''')
      $     call get_integer(npara,param,value," lhaid  ",lhaid,10042)
 
-c     LePDF: gensym doesn't need a PDF-derived alpha_s value at all for
-c     its purely combinatorial symmetry-factor determination; skip
-c     pdfwrap when the relevant beam(s) are LePDF-active (no genuine
-c     external PDF set to query), exactly mirroring the setrun.f fix.
+c     LePDF beams: no external PDF to query, skip pdfwrap.
       call get_logical(npara,param,value," lepdf1 ",lepdf1_local,
      $     .false.)
       call get_logical(npara,param,value," lepdf2 ",lepdf2_local,
