@@ -113,7 +113,10 @@ lost with the probability that no W mass in the window fits. **The W
 decay products are not showered**, because the shower has already run
 when the remnants are built. They hadronize normally. In ν-initiated
 events they are often visible: in 15–20% of them they put more than 20 GeV
-of pT into |η| < 2.44.
+of pT into |η| < 2.44. In the event record the decayed W has status −22
+(HepMC 22), like a hard-process resonance, and its decay products have
+status 63, like other outgoing remnants. A remnant W is told apart from a
+hard-process W by its mother, which is the beam particle (entry 1 or 2).
 
 The same step puts every massive remnant on shell, not only W's. A remnant
 lepton is built with a near-massless collinear momentum but is stored with

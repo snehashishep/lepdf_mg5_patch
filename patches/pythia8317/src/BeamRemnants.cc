@@ -438,7 +438,7 @@ bool BeamRemnants::lepdfOnShell(Event& event, const int iBeg[3],
     return false;
   }
 
-  // Decay W remnants: W status -63, products 63.
+  // Decay W remnants: W status -22 (resonance), products 63.
   for (int s = 1; s <= 2; ++s) {
     if (iW[s] == 0) continue;
     int sizeOld = event.size();
@@ -448,7 +448,7 @@ bool BeamRemnants::lepdfOnShell(Event& event, const int iBeg[3],
       loggerPtr->ERROR_MSG("W remnant decay failed; event dropped");
       return false;
     }
-    event[iW[s]].status(-63);
+    event[iW[s]].status(-22);
     for (int i = sizeOld; i < event.size(); ++i) event[i].status(63);
   }
   return true;
@@ -837,7 +837,7 @@ bool BeamRemnants::setKinematics( Event& event) {
               Vec4 pComp = pRem * (xcomp / oneMinusXs);
               Vec4 pLrem = pRem * (xrem  / oneMinusXs);
               // Appended massless; mass and decay in lepdfOnShell().
-              iWrem[iBeam] = event.append(idComp, 63, iBeam, 0, 0, 0, 0, 0,
+              iWrem[iBeam] = event.append(idComp, 22, iBeam, 0, 0, 0, 0, 0,
                 pComp, 0.);
               event.append(lepID,  63, iBeam, 0, 0, 0, 0, 0, pLrem, mLep);
             }
@@ -855,7 +855,7 @@ bool BeamRemnants::setKinematics( Event& event) {
           if (absIn == 12 || absIn == 14 || absIn == 16) {
             // CC partner (l- -> nu_l W-, l+ -> nubar_l W+): W remnant.
             if (idIn == lepID + sgnLep) {
-              iWrem[iBeam] = event.append(-24 * sgnLep, 63, iBeam, 0, 0, 0,
+              iWrem[iBeam] = event.append(-24 * sgnLep, 22, iBeam, 0, 0, 0,
                 0, 0, pRem, 0.);
               return true;
             }
