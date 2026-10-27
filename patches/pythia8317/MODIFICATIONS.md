@@ -13,7 +13,7 @@ documents the implementation in full.
 **Authors of the modifications:** Kirtiman Ghosh, Snehashis Parashar,
 Debabrata Sahoo and Rameswar Sahu.
 **Date:** August 2026 (files as of 2026-08-21); remnant corrections
-October 2026 (2026-10-26, see below).
+October 2026 (2026-10-26 and 2026-10-27, see below).
 **Total:** 6 files, 669 inserted lines (590 non-blank), 0 deleted lines, as
 counted from `patches/diffs/pythia8317_lepdf.diff`. **No new files** —
 unlike the MG5_aMC side, the entire implementation lives inside the existing
@@ -115,13 +115,17 @@ when the remnants are built. They hadronize normally. In ν-initiated
 events they are often visible: in 15–20% of them they put more than 20 GeV
 of pT into |η| < 2.44.
 
-The same step also puts soft lepton remnants on shell. A remnant lepton is
-built with a massless momentum and its physical mass. PYTHIA's final
-`E = √(m² + p²)` reset in `BeamSetup::boostAndVertex()` then added
-m²/2E of energy, which is visible for a muon below a few GeV (about 4 in
-10⁴ gluon-initiated events). The step runs only when that error would exceed
-10⁻⁷ E_cm, so ordinary events are left exactly as before. Showers of all other
-initiator species are unchanged event by event.
+The same step puts every massive remnant on shell, not only W's. A remnant
+lepton is built with a near-massless collinear momentum but is stored with
+its PDG mass. Until PYTHIA's final `E = √(m² + p²)` reset in
+`BeamSetup::boostAndVertex()`, that mass did not match its four-momentum,
+and the reset then added m²/2E of energy (visible for a muon below a few
+GeV, about 4 in 10⁴ gluon-initiated events). Now m() = mCalc() holds as
+soon as the remnants are built, and energy is conserved to ~10⁻¹¹ GeV.
+Storing mCalc() as the mass instead would not work: it gives a lepton less
+than its PDG mass, down to almost zero. Events whose remnants are all
+massless (photons, neutrinos) are unchanged. In the others, momenta change by
+O(m²/E), and no showered and hadronized event changes its particle content.
 
 ## Status
 

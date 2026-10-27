@@ -329,8 +329,8 @@ double BeamRemnants::sampleRadiationZ(double xg) {
 
 //--------------------------------------------------------------------------
 
-// LEPDF PATCH: put W remnants (Breit-Wigner mass) and soft leptons (E error
-// > 1e-7 eCM after boostAndVertex) on shell at pT = 0, keeping light-cone
+// LEPDF PATCH: put W remnants (Breit-Wigner mass) and massive remnants (stored
+// PDG mass, so m() = mCalc()) on shell at pT = 0, keeping light-cone
 // fractions: pShift between the remnant groups, else z-boost of the rest of
 // the event, else drop the event. Then decay the W remnants (no shower).
 
@@ -346,8 +346,8 @@ bool BeamRemnants::lepdfOnShell(Event& event, const int iBeg[3],
     need[s] = (iW[s] > 0);
     for (int i = iBeg[s]; i < iEnd[s]; ++i) {
       pGrp[s] += event[i].p();
-      double l = event[i].e() + sgn[s] * event[i].pz();
-      if (i != iW[s] && pow2(event[i].m()) > 1e-7 * eCM * l) need[s] = true;
+      // Remnant momenta are built off shell: any stored mass needs a fix.
+      if (event[i].m() > 0.) need[s] = true;
     }
   }
   if (!need[1] && !need[2]) return true;
@@ -777,7 +777,7 @@ bool BeamRemnants::setKinematics( Event& event) {
 
         int    idIn  = event[iInit].id();
         int    lepID = event[iBeam].id();
-        double mLep  = lepMass(lepID);
+        double mLep  = lepMass(lepID);  // momenta fixed in lepdfOnShell()
         Vec4   pBeam = event[iBeam].p();
         Vec4   pInit = event[iInit].p();
         // Remnant 4-momentum = beam - initiator (exact 4-vector subtraction).
