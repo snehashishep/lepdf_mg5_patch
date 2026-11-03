@@ -247,7 +247,7 @@ to it and set the `LEPDF:` options shown above yourself.
 - **$Z/\gamma$ and $h/Z_L$ interference PDFs are not implemented.** If a
   process would need one, the run stops with an explicit error rather than
   silently returning zero. In $W^+h$ at 10 TeV, the missing $Z/\gamma$ piece
-  is about $-2.6\%$ (Marzocca and Stanzione, arXiv:2408.13191).
+  is about −2.6% (Marzocca and Stanzione, arXiv:2408.13191).
 - **Leading order, MadEvent (LO) only.** The patch touches only the LO
   templates. NLO (`[QCD]`) processes are not supported.
 - **Vector-boson PDFs switch on at $\mu_F \approx 80$ GeV.** The W/Z columns
