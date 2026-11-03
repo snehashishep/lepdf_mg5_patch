@@ -130,6 +130,28 @@ than its PDG mass, down to almost zero. Events whose remnants are all
 massless (photons, neutrinos) are unchanged. In the others, momenta change by
 O(m²/E), and no showered and hadronized event changes its particle content.
 
+## MG5aMC_PY8_interface, patched in place by the installer
+
+`MG5aMC_PY8_interface.cc` (v1.3) is **not** shipped in this directory and is
+**not** part of PYTHIA, but the showering chain depends on it:
+`install_lepdf_stack.sh` (`autofix_interface_source`) edits the downloaded
+source before building it. It makes three changes:
+
+* **`Main:numberOfEvents`.** MG5 writes `Main:numberOfEvents = -1` to mean
+  "use every event in the LHE file", but PYTHIA 8.317 declares this setting
+  with `min = 0` and rejects the value. The interface now removes the line
+  from a copy of the `.cmd` file (`<cmd file>.autofix`), reads that copy, and
+  counts the LHE events itself.
+* **`PYTHIA8DATA`.** This environment variable overrides the compiled-in
+  `xmldoc` path. A PYTHIA installed elsewhere could then supply settings
+  without the `LEPDF:` entries, so the interface unsets it.
+* **`pythia.init()`.** The return value is now checked: the interface stops
+  with an error instead of continuing with a bad configuration.
+
+The `LEPDF:` settings and the three required switches are not set here. They
+come from the hook in `madevent_interface.py` (see above, and
+`../mg5/MODIFICATIONS.md`).
+
 ## Status
 
 This is a patch against one specific release, not a maintained fork
