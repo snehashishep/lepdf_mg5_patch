@@ -11,8 +11,8 @@ With the patch, every parton in the LePDF grids can start a hard process: the
 valence lepton, the photon, the transverse and longitudinal W and Z, the
 neutrinos, the sea leptons, and the QCD-evolved quarks and gluons. Each is
 convolved with the helicity-resolved matrix element (the *polarized fold*). A
-sum-rule-calibrated treatment of the $x \to 1$ valence peak (`lepdf_xsafe`,
-Phys. Rev. D 112 (2025) 055038) is included, and the Pythia8 remnants conserve
+calibrated treatment of the $x \to 1$ valence peak (`lepdf_xsafe`) is included,
+with per-helicity weights fixed by chirality conservation, and the Pythia8 remnants conserve
 momentum, charge, flavour and colour event by event.
 
 This repository contains the two patches, an installer that applies them and
@@ -197,7 +197,7 @@ set lepdf_xsafe 0.99        # x -> 1 calibration cutoff (value used in the paper
 | `lepdf1`, `lepdf2` | bool | `False` | Take this beam's flux from a helicity-resolved LePDF grid (the polarized fold). `False` leaves the beam exactly as in stock MG5. |
 | `lepdf_id1`, `lepdf_id2` | int | `0` | Grid catalog number (table below). `0` means "not set". Ignored if `lepdf_fileN` is set. |
 | `lepdf_file1`, `lepdf_file2` | string | blank | Explicit grid file. Overrides `lepdf_idN`. Use this for a grid that isn't in the catalog. |
-| `lepdf_xsafe` | real | `0.99` | Below this $x$ the grid interpolation is used as is. At or above it, the grid is replaced by a flat piece calibrated to the lepton-number and momentum sum rules. Must be in (0, 1). The paper's $x_\mathrm{safe}$ scan shows a broad plateau around 0.99. The $x \to 1$ treatment follows Phys. Rev. D 112 (2025) 055038. |
+| `lepdf_xsafe` | real | `0.99` | Below this $x$ the grid interpolation is used as is. At or above it, the grid is replaced by a flat piece. Its weight for each helicity follows from chirality conservation: the net right-chiral lepton number and the net left-chiral doublet number (lepton plus its neutrino) are each 1/2, and the flat piece holds what the grid below `lepdf_xsafe` leaves of each. Must be in (0, 1). The paper's $x_\mathrm{safe}$ scan shows a broad plateau around 0.99. Earlier versions used the number and L/R-ratio conditions of Phys. Rev. D 112 (2025) 055038 instead. |
 
 If a beam has neither `lepdf_idN` nor `lepdf_fileN`, its grid is inferred from
 the sign of `lppN` (positive $\to \mu^-$, negative $\to \mu^+$).
@@ -307,10 +307,13 @@ match the paper's boson-pair section: $m_{WW} > 300$ GeV,
 $\lvert\eta(W)\rvert < 2$, $\mu_F = \sqrt{\hat{s}}$. The output goes to
 `work/mumu_ww/`.
 
-**Expected:** `Cross-section : 0.009615 +- 2.4e-05 pb`, i.e. **9.62 fb**, the
-$\mu^+\mu^-$ row of the paper's $W^+W^-$ table (9.61 fb). For comparison, the
-point-like fixed-order value at $\sqrt{\hat{s}} = 10$ TeV is 8.78 fb. About 2
-minutes.
+**Expected:** `Cross-section : 0.008011 +- 3.3e-05 pb`, i.e. **8.01 fb**. For
+comparison, the point-like fixed-order value at $\sqrt{\hat{s}} = 10$ TeV is
+8.78 fb. The folded rate lies below it because $W$ emission turns part of the
+left-handed muon into $\nu_\mu$, so less $\mu_L$ is left to annihilate (an
+electroweak Sudakov suppression of this exclusive channel). Versions before
+2026-11-06 gave 9.62 fb, the value in the current paper draft, which predates
+the helicity fix and the chirality endpoint weights. About 2 minutes.
 
 ### 03 — `g g > j j`: the gluon content of the muon
 
@@ -396,10 +399,10 @@ LePDF
     w+ w- > z h                     0.0549 +0.075 -0.038
     both orderings                        21.96 +10 -9.7     21.8 +10.1 -9.6
   mu+ mu- (direct)
-    mu- mu+ > z h                  0.154 +0.0037 -0.0039
-    mu+ mu- > z h             2.086e-05 +8.6e-06 -6.4e-06
-    both orderings                 0.154 +0.0037 -0.0039  0.15 +0.003 -0.003
-  total                                   22.11 +10 -9.8    21.97 +10.1 -9.6
+    mu- mu+ > z h               0.1388 +0.00063 -0.00047
+    mu+ mu- > z h             2.088e-05 +8.9e-06 -6.4e-06
+    both orderings              0.1388 +0.00062 -0.00046  0.15 +0.003 -0.003
+  total                                   22.09 +10 -9.7    21.97 +10.1 -9.6
 ----------------------------------------------------------------------------
 EVA
   W+ W- fusion
@@ -411,8 +414,11 @@ EVA
 EVA / LePDF, W+W- fusion: 1.286   (draft 1.29)
 ```
 
-Every entry agrees with the paper to within about 1%, and EVA/LePDF for
-$W^+W^-$ fusion is 1.286 (paper: 1.29).
+The fusion entries agree with the paper to within about 1%, and EVA/LePDF for
+$W^+W^-$ fusion is 1.286 (paper: 1.29). The direct $\mu^+\mu^-$ row
+(0.139 fb) is below the "draft" column (0.15 fb): that draft value predates
+the 2026-11-06 helicity fix and chirality endpoint weights, which lower it by
+10%.
 
 ### 05 — `qcd_dijet_study/`: Table 12 and showered dijets (full stack)
 

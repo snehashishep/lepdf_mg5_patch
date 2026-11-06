@@ -57,7 +57,7 @@ generic helicity counting reports the generic fermion value of 2.
 
 | File | Purpose |
 |---|---|
-| `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 927 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `LEPDF_LOAD` and `LEPDF_XF` are the only routines called from outside; see Table 16 of the paper for all thirteen. |
+| `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 922 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `LEPDF_LOAD` and `LEPDF_XF` are the only routines called from outside; see Table 16 of the paper for all thirteen. |
 | `Template/LO/SubProcesses/lepdf_pdfsets.index` | Plain-text catalogue of the eight shipped grids, looked up by `LEPDF_CATALOG_LOOKUP` when a run card selects a set by `lepdf_id1/2` rather than by path. |
 
 ## One further file, patched in place by the installer
