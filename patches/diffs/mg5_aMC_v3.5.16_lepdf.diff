@@ -21,7 +21,7 @@
  #*********************************************************************
 --- /dev/null
 +++ b/Template/LO/Source/lepdf_interface.f
-@@ -0,0 +1,927 @@
+@@ -0,0 +1,922 @@
 +C     LEPDF_MOD: two-beam reader for helicity-resolved LePDF grids.
 +
 +      MODULE LEPDF_MOD
@@ -197,7 +197,9 @@
 +
 +C     ==================================================================
 +      SUBROUTINE LEPDF_COMPUTE_RESCALE(IBEAM)
-+C     Fix c1,c2 above x_safe: number and L/R sum rules (2412.14235).
++C     Endpoint weights c1 (L), c2 (R) above x_safe, per Q node, from
++C     chirality conservation: net R number = 1/2, net L-doublet number
++C     (L + its neutrino) = 1/2. The bulk integrals stop at x_safe.
 +      IMPLICIT NONE
 +      INTEGER IBEAM
 +      INTEGER NX, NQ
@@ -209,7 +211,6 @@
 +      DOUBLE PRECISION NUM_VAL1, NUM_VAL2, FVAL1, FVAL2
 +      DOUBLE PRECISION FPREV1, FPREV2, FINESUM1, FINESUM2
 +      DOUBLE PRECISION N_ANTI1, N_ANTI2, XF_SUM
-+      DOUBLE PRECISION TARGET_NUMBER, MISSING, RATIO_LR
 +
 +      NX = LEPDF_NX(IBEAM)
 +      NQ = LEPDF_NQ(IBEAM)
@@ -312,19 +313,27 @@
 +         NUM_VAL1 = NUM_VAL1 + FINESUM1
 +         NUM_VAL2 = NUM_VAL2 + FINESUM2
 +
-+C        (1) net muon number = 1
-+         TARGET_NUMBER = 1.0D0 + N_ANTI1 + N_ANTI2
-+         MISSING = TARGET_NUMBER - NUM_VAL1 - NUM_VAL2
-+         IF (MISSING .LT. 0.0D0) MISSING = 0.0D0
-+
-+C        (2) c1/c2 = integrated L/R ratio of the bulk
-+         IF (NUM_VAL2 .GT. 0.0D0) THEN
-+            RATIO_LR = NUM_VAL1 / NUM_VAL2
-+         ELSE
-+            RATIO_LR = 1.0D0
-+         ENDIF
-+         LEPDF_CCOEF1(IQ,IBEAM) = MISSING * RATIO_LR/(1.0D0+RATIO_LR)
-+         LEPDF_CCOEF2(IQ,IBEAM) = MISSING * 1.0D0/(1.0D0+RATIO_LR)
++C        Endpoint weights from chirality conservation. Gauge interactions
++C        conserve right-chiral lepton number and left-chiral doublet number
++C        (L + its neutrino) separately, so for an unpolarized beam each is
++C        1/2 at every Q. Above x_safe goes what the bulk (x < x_safe) leaves:
++C          c_R = 1/2 - N_R,   c_L = 1/2 - N_L - N_nu   (net numbers).
++C        The neutrino column is two after the L column on every grid
++C        (eL=1/nue=3, muL=4/numu=6, muLb=13/numub=15); XF_SUM is its net
++C        number integral.
++         XF_SUM = 0.0D0
++         DO IX = 1, NX-1
++            XF_SUM = XF_SUM + 0.5D0*(
++     &       (LEPDF_XFG(IX,IQ,LEPDF_VALCOL1(IBEAM)+2,IBEAM)
++     &       -LEPDF_XFG(IX,IQ,ANTI1+2,IBEAM))/LEPDF_X(IX,IBEAM)
++     &      +(LEPDF_XFG(IX+1,IQ,LEPDF_VALCOL1(IBEAM)+2,IBEAM)
++     &       -LEPDF_XFG(IX+1,IQ,ANTI1+2,IBEAM))/LEPDF_X(IX+1,IBEAM))
++     &      *(LEPDF_X(IX+1,IBEAM)-LEPDF_X(IX,IBEAM))
++         ENDDO
++         LEPDF_CCOEF1(IQ,IBEAM) = MAX(0.0D0,
++     &        0.5D0-(NUM_VAL1+XF_SUM-N_ANTI1))
++         LEPDF_CCOEF2(IQ,IBEAM) = MAX(0.0D0,
++     &        0.5D0-(NUM_VAL2-N_ANTI2))
 +C        Legacy array, unused by LEPDF_XF.
 +         LEPDF_RESCALE(IQ,IBEAM) = 1.0D0
 +      ENDDO
@@ -372,11 +381,15 @@
 +
 +C     ==================================================================
 +      SUBROUTINE LEPDF_BUILD_COLUMN_MAP(IBEAM, HELLINE)
-+C     Build LEPDF_COL_HEL from row 8; tag flipped for antifermions.
++C     Build LEPDF_COL_HEL from row 8.
++C     The grid's tag is the physical helicity of the column's parton,
++C     antifermions included (muLb '+', muRb '-'), and MG5's NHEL is the
++C     physical helicity too, so the tag is stored unchanged. (An earlier
++C     version reversed it for charged antileptons and antiquarks.)
 +      IMPLICIT NONE
 +      INTEGER IBEAM
 +      CHARACTER*(*) HELLINE
-+      INTEGER I, L, ISTAT, NTOK, RAWHEL, APDG
++      INTEGER I, L, ISTAT, NTOK
 +      CHARACTER*1 C
 +      CHARACTER*8 TOK
 +      LOGICAL INTOK
@@ -389,16 +402,7 @@
 +         IF (C .EQ. ' ' .OR. C .EQ. CHAR(9)) THEN
 +            IF (INTOK) THEN
 +               NTOK = NTOK + 1
-+               CALL LEPDF_TAG_TO_INT(TOK(1:L), RAWHEL)
-+               APDG = ABS(LEPDF_COL_PDG(NTOK,IBEAM))
-+               IF (LEPDF_COL_PDG(NTOK,IBEAM) .LT. 0 .AND.
-+     &              ((APDG.GE.1 .AND. APDG.LE.6) .OR.
-+     &               APDG.EQ.11 .OR. APDG.EQ.13 .OR. APDG.EQ.15) .AND.
-+     &              RAWHEL .NE. 0) THEN
-+                  LEPDF_COL_HEL(NTOK,IBEAM) = -RAWHEL
-+               ELSE
-+                  LEPDF_COL_HEL(NTOK,IBEAM) = RAWHEL
-+               ENDIF
++               CALL LEPDF_TAG_TO_INT(TOK(1:L), LEPDF_COL_HEL(NTOK,IBEAM))
 +               INTOK = .FALSE.
 +               TOK = ' '
 +               L = 0
@@ -411,16 +415,7 @@
 +      ENDDO
 +      IF (INTOK) THEN
 +         NTOK = NTOK + 1
-+         CALL LEPDF_TAG_TO_INT(TOK(1:L), RAWHEL)
-+         APDG = ABS(LEPDF_COL_PDG(NTOK,IBEAM))
-+         IF (LEPDF_COL_PDG(NTOK,IBEAM) .LT. 0 .AND.
-+     &        ((APDG.GE.1 .AND. APDG.LE.6) .OR.
-+     &         APDG.EQ.11 .OR. APDG.EQ.13 .OR. APDG.EQ.15) .AND.
-+     &        RAWHEL .NE. 0) THEN
-+            LEPDF_COL_HEL(NTOK,IBEAM) = -RAWHEL
-+         ELSE
-+            LEPDF_COL_HEL(NTOK,IBEAM) = RAWHEL
-+         ENDIF
++         CALL LEPDF_TAG_TO_INT(TOK(1:L), LEPDF_COL_HEL(NTOK,IBEAM))
 +      ENDIF
 +      IF (NTOK .NE. LEPDF_NF(IBEAM)) THEN
 +         WRITE(*,*) 'LEPDF WARNING: helicity-tag row has ', NTOK,
