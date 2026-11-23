@@ -202,6 +202,13 @@ set lepdf_xsafe 0.99        # x -> 1 calibration cutoff (value used in the paper
 If a beam has neither `lepdf_idN` nor `lepdf_fileN`, its grid is inferred from
 the sign of `lppN` (positive $\to \mu^-$, negative $\to \mu^+$).
 
+`polbeam1`/`polbeam2` are ignored on a LePDF beam (a message is printed). The
+grids describe an unpolarized beam, and the helicity content of every parton,
+neutrinos included, already comes from the grid. This also covers the
+`polbeam = -100`/`+100` that MG5_aMC writes by default when a process has a
+neutrino/antineutrino initial state, so neutrino-initiated rates don't depend
+on it.
+
 **Grid catalog** (`Template/LO/SubProcesses/lepdf_pdfsets.index`):
 
 | id | grid | beam | scheme |

@@ -149,6 +149,19 @@ c     LePDF: set x_safe (read while loading), then load each active grid.
             endif
       endif
 
+c     LePDF: a LePDF beam is unpolarized and its helicity content is
+c     in the grid, so polbeam is ignored there (pol = 1, no weight).
+c     This includes the polbeam = -100/+100 that MG5_aMC sets by
+c     default for a neutrino/antineutrino initial state.
+      if (lepdf_active(1).and.pol(1).ne.1d0) then
+         write(*,*) 'LePDF: ignoring polbeam1 on a LePDF beam'
+         pol(1) = 1d0
+      endif
+      if (lepdf_active(2).and.pol(2).ne.1d0) then
+         write(*,*) 'LePDF: ignoring polbeam2 on a LePDF beam'
+         pol(2) = 1d0
+      endif
+
 c !!! Default behavior changed (MH, Aug. 07) !!!
 c If no pdf, read the param_card and use the value from there and
 c order of alfas running = 2
