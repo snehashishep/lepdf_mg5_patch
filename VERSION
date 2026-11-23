@@ -1,1 +1,1 @@
-pre-release 2026-11-06: antiparticle helicity fix in the column map; x->1 endpoint weights from chirality conservation
+pre-release 2026-11-23: generic neutrino helicity count, polbeam ignored on LePDF beams (default rates unchanged); 2026-11-06: antiparticle helicity fix, chirality endpoint weights

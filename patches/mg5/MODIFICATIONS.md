@@ -32,9 +32,9 @@ code lines only (comment lines at the ends of a region are left out).
 | File | Modification | Location |
 |---|---|---|
 | `Template/LO/Source/run.inc` | New shared common block, `LEPDF_ACTIVE(2)`: the per-beam activation flag read everywhere the fold applies. | 112–113 |
-| `Template/LO/Source/setrun.f` | Loads the grid(s) and validates x_safe; corrects a pre-existing bug that queried an external PDF for a LePDF-active beam; cross-checks `param_card.dat` against the grid's own SM parameters. | 9; 41–45; 119–135; 156–157; 168–175 |
+| `Template/LO/Source/setrun.f` | Loads the grid(s) and validates x_safe; corrects a pre-existing bug that queried an external PDF for a LePDF-active beam; ignores `polbeam` on a LePDF-active beam, whose helicity content is in the grid; cross-checks `param_card.dat` against the grid's own SM parameters. | 9; 41–45; 119–135; 156–163; 169–170; 181–188 |
 | `Template/LO/Source/setrun_gen.f` | Same bug fix as `setrun.f`, for the `gensym` executable's independent, manually parsed run card. | 21; 79–86 |
-| `madgraph/iolibs/export_v4.py` | Skips the ordinary flat-flux PDF lines for a LePDF-active beam; distributes the new files to every generated process directory; injects the polarized fold and the `IDEN_EFF` normalization into the generated Fortran; corrects the neutrino spin-state count. | 1770–1775; 4292–4309; 4673–4682; 4694–4699; 6173–6178 |
+| `madgraph/iolibs/export_v4.py` | Skips the ordinary flat-flux PDF lines for a LePDF-active beam; distributes the new files to every generated process directory; injects the polarized fold and the `IDEN_EFF` normalization into the generated Fortran. | 1770–1775; 4292–4309; 4673–4682 |
 | `madgraph/interface/madgraph_interface.py` | Forwards the user's `group_subprocesses` setting into `HelasMultiProcessClass`, previously ignored. | 8435 |
 | `madgraph/various/banner.py` | Registers the seven new run-card parameters; auto-disables `use_syst` when LePDF is active. | 3983–3996; 4320–4326 |
 | `madgraph/iolibs/template_files/matrix_madevent_v4.inc` | Gains access to the grid reader and the activation flag; new `IDEN_EFF` variable implements the corrected normalization. | 14–23; 52; 185–188 |
@@ -49,9 +49,14 @@ generated Fortran through the matrix-element templates: each active beam's
 contribution to a fixed-helicity term is reweighted by the corresponding
 LePDF flux (divided by that beam's momentum fraction, since the reader
 returns x·f(x,Q)), and the flat spin-averaging denominator is replaced by
-`IDEN_EFF`, which divides further by the number of populated helicity states
-per LePDF-active beam — overridden to 1 for a neutrino, where MG5_aMC's
-generic helicity counting reports the generic fermion value of 2.
+`IDEN_EFF`, which divides further by MG5_aMC's own helicity count for each
+LePDF-active beam (2 for any fermion, neutrinos included). For a neutrino the
+grid has no right-handed density, so that term of the fold is zero and each
+neutrino leg gives f_ν |M(ν_L)|². This relies on `setrun.f` ignoring
+`polbeam` on LePDF beams: stock MG5_aMC sets `polbeam = -100` (`+100`) for a
+ν (ν̄) initial state, which would otherwise double the populated helicity a
+second time. Versions before 2026-11-23 kept that default and instead set the
+neutrino's count to 1; the two give identical cross sections.
 
 ## New files shipped here (original work, MIT — see ../../LICENSE §1)
 

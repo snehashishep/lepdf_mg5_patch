@@ -1007,7 +1007,23 @@
  
        if(pdlabel.eq.'eva') then
              ! pbX=-100 (pure LH beam) => fLpol=1.0 (in eva)
-@@ -125,8 +152,9 @@
+@@ -122,11 +149,25 @@
+             endif
+       endif
+ 
++c     LePDF: a LePDF beam is unpolarized and its helicity content is
++c     in the grid, so polbeam is ignored there (pol = 1, no weight).
++c     This includes the polbeam = -100/+100 that MG5_aMC sets by
++c     default for a neutrino/antineutrino initial state.
++      if (lepdf_active(1).and.pol(1).ne.1d0) then
++         write(*,*) 'LePDF: ignoring polbeam1 on a LePDF beam'
++         pol(1) = 1d0
++      endif
++      if (lepdf_active(2).and.pol(2).ne.1d0) then
++         write(*,*) 'LePDF: ignoring polbeam2 on a LePDF beam'
++         pol(2) = 1d0
++      endif
++
  c !!! Default behavior changed (MH, Aug. 07) !!!
  c If no pdf, read the param_card and use the value from there and
  c order of alfas running = 2
@@ -1019,7 +1035,7 @@
            write(*,*) 'A PDF is used, so alpha_s(MZ) is going to be modified'
            call setpara(param_card_name)
            asmz=G**2/(16d0*atan(1d0))
-@@ -137,10 +165,14 @@
+@@ -137,10 +178,14 @@
            call setpara(param_card_name)
            asmz=G**2/(16d0*atan(1d0))
            nloop=2
@@ -1151,34 +1167,6 @@
  
  
  
-@@ -4661,6 +4690,13 @@
-                           'iolibs/template_files/split_orders_helping_functions.inc')      
-         
-         s1,s2 = matrix_element.get_spin_state_initial()
-+        # LePDF: an SM neutrino beam has one helicity state, not two.
-+        ipdg1 = matrix_element.get('processes')[0].get_initial_pdg(1)
-+        ipdg2 = matrix_element.get('processes')[0].get_initial_pdg(2)
-+        if abs(ipdg1) in (12, 14, 16):
-+            s1 = 1
-+        if abs(ipdg2) in (12, 14, 16):
-+            s2 = 1
-         replace_dict['nb_spin_state1'] = s1
-         replace_dict['nb_spin_state2'] = s2
-         
-@@ -6133,6 +6169,13 @@
-         replace_dict['read_write_good_hel'] = self.read_write_good_hel(ncomb)
- 
-         s1,s2 = matrix_elements[0].get_spin_state_initial()
-+        # LePDF: an SM neutrino beam has one helicity state, not two.
-+        ipdg1 = matrix_elements[0].get('processes')[0].get_initial_pdg(1)
-+        ipdg2 = matrix_elements[0].get('processes')[0].get_initial_pdg(2)
-+        if abs(ipdg1) in (12, 14, 16):
-+            s1 = 1
-+        if abs(ipdg2) in (12, 14, 16):
-+            s2 = 1
-         replace_dict['nb_spin_state1'] = s1
-         replace_dict['nb_spin_state2'] = s2
-         
 --- a/madgraph/iolibs/template_files/madevent_combine_events.f
 +++ b/madgraph/iolibs/template_files/madevent_combine_events.f
 @@ -22,6 +22,10 @@

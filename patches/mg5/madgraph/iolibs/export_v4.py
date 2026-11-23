@@ -4690,13 +4690,6 @@ class ProcessExporterFortranME(ProcessExporterFortran):
                           'iolibs/template_files/split_orders_helping_functions.inc')      
         
         s1,s2 = matrix_element.get_spin_state_initial()
-        # LePDF: an SM neutrino beam has one helicity state, not two.
-        ipdg1 = matrix_element.get('processes')[0].get_initial_pdg(1)
-        ipdg2 = matrix_element.get('processes')[0].get_initial_pdg(2)
-        if abs(ipdg1) in (12, 14, 16):
-            s1 = 1
-        if abs(ipdg2) in (12, 14, 16):
-            s2 = 1
         replace_dict['nb_spin_state1'] = s1
         replace_dict['nb_spin_state2'] = s2
         
@@ -6169,13 +6162,6 @@ class ProcessExporterFortranMEGroup(ProcessExporterFortranME):
         replace_dict['read_write_good_hel'] = self.read_write_good_hel(ncomb)
 
         s1,s2 = matrix_elements[0].get_spin_state_initial()
-        # LePDF: an SM neutrino beam has one helicity state, not two.
-        ipdg1 = matrix_elements[0].get('processes')[0].get_initial_pdg(1)
-        ipdg2 = matrix_elements[0].get('processes')[0].get_initial_pdg(2)
-        if abs(ipdg1) in (12, 14, 16):
-            s1 = 1
-        if abs(ipdg2) in (12, 14, 16):
-            s2 = 1
         replace_dict['nb_spin_state1'] = s1
         replace_dict['nb_spin_state2'] = s2
         
