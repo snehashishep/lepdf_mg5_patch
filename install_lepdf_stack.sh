@@ -437,71 +437,105 @@ if content.count(anchor) != 1:
 hook = b"".join([
     L(''),
     L('        # ------------------------------------------------------------------'),
-    L('        # LEPDF/MG5 PYTHIA8 LIVE-CARD PATCH: inject the LEPDF: beam-remnant'),
-    L('        # settings into the in-memory PY8_Card object -- built fresh here on'),
-    L('        # every do_pythia8() call, from the CURRENT, fully-finalized'),
-    L('        # self.run_card (whatever the user last edited it to say, however'),
-    L('        # and whenever they edited it) -- rather than into the shared,'),
-    L('        # on-disk Cards/pythia8_card.dat. This fires at the last possible'),
-    L('        # moment before the .cmd file actually gets written for THIS run,'),
-    L('        # so it always reflects the true final beam configuration and'),
-    L('        # naturally handles every combination independently: beam A'),
-    L('        # resolved + beam B resolved (same or opposite charge -- each side'),
-    L('        # is just its own catalog/file lookup), or only one beam resolved'),
-    L('        # and the other an ordinary hadron beam (the untouched side is'),
-    L('        # simply never given a LEPDF:resolvedBeamX = on, so Pythia8\'s'),
-    L('        # normal hadron-PDF handling applies to it unmodified). Does'),
-    L('        # nothing for an ordinary (non-LePDF) run. Never writes to any file'),
-    L('        # on disk -- purely an in-memory addition to what was about to be'),
-    L('        # written anyway.'),
-    L('        def _lepdf_resolve_grid(file_param, id_param):'),
-    L('            file_val = self.run_card[file_param]'),
+    L('        # LEPDF/MG5 PYTHIA8 LIVE-CARD PATCH: add the LEPDF: beam-remnant'),
+    L('        # settings to the in-memory PY8_Card for this run, from the final'),
+    L('        # run_card. The grid is resolved as LEPDF_RESOLVE_AND_LOAD does in'),
+    L('        # lepdf_interface.f (lepdf_fileN > lepdf_idN > sign of lppN) and is'),
+    L('        # passed to Pythia8 as an absolute path. A grid that cannot be found'),
+    L('        # stops the shower step instead of letting Pythia8 fall back to the'),
+    L('        # Weizsacker-Williams photon. Does nothing for a non-LePDF run.'),
+    L('        def _lepdf_resolve_grid(beam):'),
+    L('            subproc = pjoin(self.me_dir, "SubProcesses")'),
+    L('            file_val = self.run_card["lepdf_file%d" % beam].strip()'),
+    L('            id_val = self.run_card["lepdf_id%d" % beam]'),
+    L('            lpp_val = self.run_card["lpp%d" % beam]'),
     L('            if file_val:'),
-    L('                return file_val'),
-    L('            id_val = self.run_card[id_param]'),
-    L('            if not id_val:'),
-    L('                return None'),
-    L('            catalog_path = pjoin(self.me_dir, "SubProcesses", "lepdf_pdfsets.index")'),
-    L('            if not os.path.exists(catalog_path):'),
-    L('                return None'),
-    L('            with open(catalog_path) as _f:'),
-    L('                for _line in _f:'),
-    L('                    _line = _line.split("#", 1)[0].strip()'),
-    L('                    if not _line:'),
-    L('                        continue'),
-    L('                    _parts = _line.split()'),
-    L('                    if len(_parts) >= 2 and _parts[0] == str(id_val):'),
-    L('                        return pjoin(self.me_dir, "SubProcesses", _parts[1])'),
-    L('            logger.warning("LEPDF: no catalog entry for %s=%s -- leaving that "'),
-    L('                           "beam without LEPDF: settings." % (id_param, id_val))'),
-    L('            return None'),
+    L('                name = file_val'),
+    L('                for cand in (file_val, pjoin(subproc, file_val)):'),
+    L('                    if os.path.isabs(cand) and os.path.exists(cand):'),
+    L('                        return cand'),
+    L('            elif id_val:'),
+    L('                name = None'),
+    L('                catalog_path = pjoin(subproc, "lepdf_pdfsets.index")'),
+    L('                if os.path.exists(catalog_path):'),
+    L('                    with open(catalog_path) as _f:'),
+    L('                        for _line in _f:'),
+    L('                            _parts = _line.split("#", 1)[0].split()'),
+    L('                            if len(_parts) >= 2 and _parts[0] == str(id_val):'),
+    L('                                name = _parts[1]'),
+    L('                                break'),
+    L('                if name is None:'),
+    L('                    raise self.InvalidCmd("LePDF: lepdf_id%d = %s is not in %s."'),
+    L('                                          % (beam, id_val, catalog_path))'),
+    L('            else:'),
+    L('                species = "e" if abs(lpp_val) == 3 else "mu"'),
+    L('                name = "LePDF_%s%s_6FS_0000.dat" % (species, "" if lpp_val > 0 else "b")'),
+    L('            path = pjoin(subproc, name)'),
+    L('            if not os.path.exists(path):'),
+    L('                raise self.InvalidCmd("LePDF: grid file %s for beam %d not found "'),
+    L('                                      "(looked in %s)." % (name, beam, subproc))'),
+    L('            return os.path.realpath(path)'),
     L(''),
     L('        if self.run_card["lepdf1"] or self.run_card["lepdf2"]:'),
-    L('            _lepdf_any = False'),
-    L('            if self.run_card["lepdf1"]:'),
-    L('                _grid = _lepdf_resolve_grid("lepdf_file1", "lepdf_id1")'),
-    L('                if _grid:'),
-    L('                    PY8_Card["LEPDF:resolvedBeamA"] = "on"'),
-    L('                    PY8_Card["LEPDF:photonGridA"] = _grid'),
-    L('                    _lepdf_any = True'),
-    L('            if self.run_card["lepdf2"]:'),
-    L('                _grid = _lepdf_resolve_grid("lepdf_file2", "lepdf_id2")'),
-    L('                if _grid:'),
-    L('                    PY8_Card["LEPDF:resolvedBeamB"] = "on"'),
-    L('                    PY8_Card["LEPDF:photonGridB"] = _grid'),
-    L('                    _lepdf_any = True'),
-    L('            if _lepdf_any:'),
-    L('                PY8_Card["PartonLevel:MPI"] = "off"'),
-    L('                PY8_Card["PartonLevel:ISR"] = "off"'),
-    L('                PY8_Card["Check:beams"] = "off"'),
-    L('                logger.info("Detected a resolved-lepton-beam run_card "'),
-    L('                            "(lepdf1/lepdf2); added the matching LEPDF: "'),
-    L('                            "settings for this run.", "$MG:BOLD")'),
+    L('            for _beam, _tag in ((1, "A"), (2, "B")):'),
+    L('                if self.run_card["lepdf%d" % _beam]:'),
+    L('                    PY8_Card["LEPDF:resolvedBeam%s" % _tag] = "on"'),
+    L('                    PY8_Card["LEPDF:photonGrid%s" % _tag] = _lepdf_resolve_grid(_beam)'),
+    L('            PY8_Card["PartonLevel:MPI"] = "off"'),
+    L('            PY8_Card["PartonLevel:ISR"] = "off"'),
+    L('            PY8_Card["Check:beams"] = "off"'),
+    L('            logger.info("Detected a resolved-lepton-beam run_card "'),
+    L('                        "(lepdf1/lepdf2); added the matching LEPDF: "'),
+    L('                        "settings for this run.", "$MG:BOLD")'),
     L('        # ------------------------------------------------------------------'),
     L(''),
 ])
 
 content = content.replace(anchor, anchor + hook, 1)
+with open(path, 'wb') as f:
+    f.write(content)
+print("  Applied.")
+PYEOF
+
+  log "Patching madevent_interface.py to refuse grouped output on LePDF runs"
+  python3 - "$target" << 'PYEOF'
+import sys
+path = sys.argv[1]
+with open(path, 'rb') as f:
+    content = f.read()
+
+MARKER = b'LEPDF/MG5 GROUPING CHECK'
+if MARKER in content:
+    print("  Already applied, skipping (idempotent).")
+    sys.exit(0)
+
+NL = b'\r\n' if b'\r\n' in content else b'\n'
+def L(s):
+    return s.encode() + NL
+
+anchor = (
+    b"        self.configure_directory()" + NL +
+    b"        # Save original random number" + NL
+)
+if content.count(anchor) != 1:
+    print("  ERROR: could not find a unique configure_directory() anchor in do_survey() -- "
+          "madevent_interface.py has an unexpected shape, skipping.", file=sys.stderr)
+    sys.exit(1)
+
+check = b"".join([
+    L('        # LEPDF/MG5 GROUPING CHECK: the LePDF fold uses the PDG codes and'),
+    L('        # beam indices of one process per subprocess group, so grouped'),
+    L('        # output gives wrong rates when processes share a matrix element'),
+    L('        # or are mirrored. Refuse it instead of running silently wrong.'),
+    L("        if (self.run_card['lepdf1'] or self.run_card['lepdf2']) and \\"),
+    L("                self.get_characteristics()['grouped_matrix']:"),
+    L('            raise self.InvalidCmd("LePDF (lepdf1/lepdf2) needs ungrouped output: "'),
+    L('                "regenerate the process with \'set group_subprocesses False\' "'),
+    L('                "before \'output\'.")'),
+])
+
+content = content.replace(anchor, anchor.split(NL)[0] + NL + check +
+                          b"        # Save original random number" + NL, 1)
 with open(path, 'wb') as f:
     f.write(content)
 print("  Applied.")

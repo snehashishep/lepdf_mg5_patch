@@ -92,7 +92,7 @@
   
  <h2>Beam Remnants</h2> 
   
-@@ -373,6 +375,38 @@
+@@ -373,6 +375,30 @@
  fragmentation function. 
  </parm> 
   
@@ -119,14 +119,6 @@
 +As <code>LEPDF:photonGridA</code> but for beam B.
 +</word>
 +
-+<mode name="LEPDF:companionFlavour" default="0" min="0" max="5">
-+LEPDF PATCH. Companion quark flavour selection for the gamma->qqbar
-+photon-splitting vertex. 0 (default) = sample proportional to
-+N_C * e_q^2 (physically correct: u,c weighted 4x relative to d,s,b).
-+1-5 = force a fixed PDG flavour (1=d, 2=u, 3=s, 4=c, 5=b); useful
-+for debugging. For the gluon-initiator remnant (Case C), mode 0 is
-+always used regardless of this setting.
-+</mode>
 + 
  </chapter> 
   

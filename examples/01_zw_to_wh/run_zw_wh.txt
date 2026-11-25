@@ -4,7 +4,7 @@
 #  mu- (beam 1) supplies the Z, mu+ (beam 2) supplies the W+, both drawn
 #  from the helicity-resolved LePDF grids. This is the dominant ordering
 #  of the "ZW+ fusion" row of the W+h table in the draft (the reversed
-#  ordering, w+ z > w+ h, is a separate small piece; see example 04).
+#  ordering, w+ z > w+ h, adds 0.197 fb to the 3.48 fb here).
 #
 #  Selection as in the draft's W+h comparison (Marzocca and Stanzione):
 #  m_Wh = sqrt(shat) > 500 GeV, |eta(W)|, |eta(h)| < 2.

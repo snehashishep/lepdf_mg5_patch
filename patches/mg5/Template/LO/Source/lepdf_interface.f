@@ -634,7 +634,14 @@ C     Resolve grid (file > catalog id > sign of lpp) and load it.
             STOP 1
          ENDIF
       ELSE
-         IF (LPP_SIGN .GT. 0) THEN
+C        lpp = +-3: electron/positron grid; otherwise muon/antimuon.
+         IF (ABS(LPP_SIGN) .EQ. 3) THEN
+            IF (LPP_SIGN .GT. 0) THEN
+               RESOLVED = 'LePDF_e_6FS_0000.dat'
+            ELSE
+               RESOLVED = 'LePDF_eb_6FS_0000.dat'
+            ENDIF
+         ELSE IF (LPP_SIGN .GT. 0) THEN
             RESOLVED = 'LePDF_mu_6FS_0000.dat'
          ELSE
             RESOLVED = 'LePDF_mub_6FS_0000.dat'

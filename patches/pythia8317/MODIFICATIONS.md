@@ -70,13 +70,11 @@ Notes that bear on using the patch, from the same appendix:
   `LEPDF:photonGridA/B`, to the Pythia8 command file whenever the run card
   has `lepdf1`/`lepdf2` active. Driving the patched PYTHIA directly means
   setting all of them by hand.
-* Of the five registered settings, four are read: `LEPDF:resolvedBeamA/B`
+* The patch registers four settings, all of them read: `LEPDF:resolvedBeamA/B`
   (activate the construction per beam) and `LEPDF:photonGridA/B` (the grid
-  file each beam's photon-PDF reader consumes). The fifth,
-  `LEPDF:companionFlavour`, is documented as forcing a fixed companion-quark
-  flavour for debugging but is not read anywhere in the patched code: the
-  flavour sampling always uses its default, physically correct N_c·e_q²
-  weighting.
+  file each beam's photon-PDF reader consumes). The companion-quark flavour is
+  always sampled with the N_c·e_q² weighting; an earlier, never-read
+  `LEPDF:companionFlavour` setting has been removed.
 
 ## Changes of October 2026
 

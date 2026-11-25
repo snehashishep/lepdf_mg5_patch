@@ -106,9 +106,9 @@ CALC_TEXT = {
 
 # Draft Zh table: central value at scalefact 1 and the band over 0.5-2.
 DRAFT = {
-    "wwfusion": "21.8 +10.1 -9.6", "mumu": "0.15 +0.003 -0.003",
+    "wwfusion": "21.8 +10.1 -9.6", "mumu": "0.140 +0.000 -0.001",
     "eva_wwfusion": "28.1 +10.5 -10.1", "nopdf_mumu": "0.123",
-    "lepdf_total": "21.97 +10.1 -9.6", "eva_total": "28.2 +10.5 -10.1",
+    "lepdf_total": "21.95 +10.1 -9.6", "eva_total": "28.2 +10.5 -10.1",
 }
 
 LEPDF_COLOR, EVA_COLOR = "#1f77b4", "#d62728"
