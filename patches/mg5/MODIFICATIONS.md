@@ -62,7 +62,7 @@ neutrino's count to 1; the two give identical cross sections.
 
 | File | Purpose |
 |---|---|
-| `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 931 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `setrun.f` calls `LEPDF_SET_XSAFE`, `LEPDF_RESOLVE_AND_LOAD` and `LEPDF_CHECK_SM_PARAMS`, and the generated matrix element calls `LEPDF_XF`; the rest are internal. Table 16 of the paper lists the main routines. |
+| `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 938 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `setrun.f` calls `LEPDF_SET_XSAFE`, `LEPDF_RESOLVE_AND_LOAD` and `LEPDF_CHECK_SM_PARAMS`, and the generated matrix element calls `LEPDF_XF`; the rest are internal. Table 16 of the paper lists the main routines. |
 | `Template/LO/SubProcesses/lepdf_pdfsets.index` | Plain-text catalogue of the eight shipped grids, looked up by `LEPDF_CATALOG_LOOKUP` when a run card selects a set by `lepdf_id1/2` rather than by path. |
 
 ## One further file, patched in place by the installer
@@ -75,7 +75,11 @@ each `do_pythia8()` call, built from the final run card, so the showering
 step always matches the actual beam configuration. This is the mechanism by
 which, as the paper's shower-setup paragraph states, "the interface sets
 these options automatically whenever `lepdf1` or `lepdf2` is active in the
-run card". It writes nothing to disk and does nothing for a non-LePDF run.
+run card". It resolves the grid as `LEPDF_RESOLVE_AND_LOAD` does and passes an absolute
+path, stopping if the grid cannot be found. It writes nothing to disk and does
+nothing for a non-LePDF run. A second insertion, in `do_survey()`, stops a
+LePDF run on grouped output (`grouped_matrix = True` in
+`SubProcesses/proc_characteristics`).
 The change is included in `../diffs/mg5_aMC_v3.5.16_lepdf.diff`, which
 therefore covers thirteen modified files.
 

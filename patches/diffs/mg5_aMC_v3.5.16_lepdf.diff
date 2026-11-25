@@ -21,7 +21,7 @@
  #*********************************************************************
 --- /dev/null
 +++ b/Template/LO/Source/lepdf_interface.f
-@@ -0,0 +1,931 @@
+@@ -0,0 +1,938 @@
 +C     LEPDF_MOD: two-beam reader for helicity-resolved LePDF grids.
 +
 +      MODULE LEPDF_MOD
@@ -658,7 +658,14 @@
 +            STOP 1
 +         ENDIF
 +      ELSE
-+         IF (LPP_SIGN .GT. 0) THEN
++C        lpp = +-3: electron/positron grid; otherwise muon/antimuon.
++         IF (ABS(LPP_SIGN) .EQ. 3) THEN
++            IF (LPP_SIGN .GT. 0) THEN
++               RESOLVED = 'LePDF_e_6FS_0000.dat'
++            ELSE
++               RESOLVED = 'LePDF_eb_6FS_0000.dat'
++            ENDIF
++         ELSE IF (LPP_SIGN .GT. 0) THEN
 +            RESOLVED = 'LePDF_mu_6FS_0000.dat'
 +         ELSE
 +            RESOLVED = 'LePDF_mub_6FS_0000.dat'
@@ -1356,72 +1363,78 @@
              lpp = 'lpp%i' %i 
 --- a/madgraph/interface/madevent_interface.py
 +++ b/madgraph/interface/madevent_interface.py
-@@ -4600,6 +4600,70 @@
+@@ -3444,6 +3444,15 @@
+             os.remove(pjoin(self.me_dir,'error'))
+                         
+         self.configure_directory()
++        # LEPDF/MG5 GROUPING CHECK: the LePDF fold uses the PDG codes and
++        # beam indices of one process per subprocess group, so grouped
++        # output gives wrong rates when processes share a matrix element
++        # or are mirrored. Refuse it instead of running silently wrong.
++        if (self.run_card['lepdf1'] or self.run_card['lepdf2']) and \
++                self.get_characteristics()['grouped_matrix']:
++            raise self.InvalidCmd("LePDF (lepdf1/lepdf2) needs ungrouped output: "
++                "regenerate the process with 'set group_subprocesses False' "
++                "before 'output'.")
+         # Save original random number
+         self.random_orig = self.random
+         logger.info("Using random number seed offset = %s" % self.random)
+@@ -4600,6 +4609,60 @@
                                                      'pythia8_card_default.dat'))
          PY8_Card.read(pjoin(self.me_dir, 'Cards', 'pythia8_card.dat'),
                                                                    setter='user')
 +
 +        # ------------------------------------------------------------------
-+        # LEPDF/MG5 PYTHIA8 LIVE-CARD PATCH: inject the LEPDF: beam-remnant
-+        # settings into the in-memory PY8_Card object -- built fresh here on
-+        # every do_pythia8() call, from the CURRENT, fully-finalized
-+        # self.run_card (whatever the user last edited it to say, however
-+        # and whenever they edited it) -- rather than into the shared,
-+        # on-disk Cards/pythia8_card.dat. This fires at the last possible
-+        # moment before the .cmd file actually gets written for THIS run,
-+        # so it always reflects the true final beam configuration and
-+        # naturally handles every combination independently: beam A
-+        # resolved + beam B resolved (same or opposite charge -- each side
-+        # is just its own catalog/file lookup), or only one beam resolved
-+        # and the other an ordinary hadron beam (the untouched side is
-+        # simply never given a LEPDF:resolvedBeamX = on, so Pythia8's
-+        # normal hadron-PDF handling applies to it unmodified). Does
-+        # nothing for an ordinary (non-LePDF) run. Never writes to any file
-+        # on disk -- purely an in-memory addition to what was about to be
-+        # written anyway.
-+        def _lepdf_resolve_grid(file_param, id_param):
-+            file_val = self.run_card[file_param]
++        # LEPDF/MG5 PYTHIA8 LIVE-CARD PATCH: add the LEPDF: beam-remnant
++        # settings to the in-memory PY8_Card for this run, from the final
++        # run_card. The grid is resolved as LEPDF_RESOLVE_AND_LOAD does in
++        # lepdf_interface.f (lepdf_fileN > lepdf_idN > sign of lppN) and is
++        # passed to Pythia8 as an absolute path. A grid that cannot be found
++        # stops the shower step instead of letting Pythia8 fall back to the
++        # Weizsacker-Williams photon. Does nothing for a non-LePDF run.
++        def _lepdf_resolve_grid(beam):
++            subproc = pjoin(self.me_dir, "SubProcesses")
++            file_val = self.run_card["lepdf_file%d" % beam].strip()
++            id_val = self.run_card["lepdf_id%d" % beam]
++            lpp_val = self.run_card["lpp%d" % beam]
 +            if file_val:
-+                return file_val
-+            id_val = self.run_card[id_param]
-+            if not id_val:
-+                return None
-+            catalog_path = pjoin(self.me_dir, "SubProcesses", "lepdf_pdfsets.index")
-+            if not os.path.exists(catalog_path):
-+                return None
-+            with open(catalog_path) as _f:
-+                for _line in _f:
-+                    _line = _line.split("#", 1)[0].strip()
-+                    if not _line:
-+                        continue
-+                    _parts = _line.split()
-+                    if len(_parts) >= 2 and _parts[0] == str(id_val):
-+                        return pjoin(self.me_dir, "SubProcesses", _parts[1])
-+            logger.warning("LEPDF: no catalog entry for %s=%s -- leaving that "
-+                           "beam without LEPDF: settings." % (id_param, id_val))
-+            return None
++                name = file_val
++                for cand in (file_val, pjoin(subproc, file_val)):
++                    if os.path.isabs(cand) and os.path.exists(cand):
++                        return cand
++            elif id_val:
++                name = None
++                catalog_path = pjoin(subproc, "lepdf_pdfsets.index")
++                if os.path.exists(catalog_path):
++                    with open(catalog_path) as _f:
++                        for _line in _f:
++                            _parts = _line.split("#", 1)[0].split()
++                            if len(_parts) >= 2 and _parts[0] == str(id_val):
++                                name = _parts[1]
++                                break
++                if name is None:
++                    raise self.InvalidCmd("LePDF: lepdf_id%d = %s is not in %s."
++                                          % (beam, id_val, catalog_path))
++            else:
++                species = "e" if abs(lpp_val) == 3 else "mu"
++                name = "LePDF_%s%s_6FS_0000.dat" % (species, "" if lpp_val > 0 else "b")
++            path = pjoin(subproc, name)
++            if not os.path.exists(path):
++                raise self.InvalidCmd("LePDF: grid file %s for beam %d not found "
++                                      "(looked in %s)." % (name, beam, subproc))
++            return os.path.realpath(path)
 +
 +        if self.run_card["lepdf1"] or self.run_card["lepdf2"]:
-+            _lepdf_any = False
-+            if self.run_card["lepdf1"]:
-+                _grid = _lepdf_resolve_grid("lepdf_file1", "lepdf_id1")
-+                if _grid:
-+                    PY8_Card["LEPDF:resolvedBeamA"] = "on"
-+                    PY8_Card["LEPDF:photonGridA"] = _grid
-+                    _lepdf_any = True
-+            if self.run_card["lepdf2"]:
-+                _grid = _lepdf_resolve_grid("lepdf_file2", "lepdf_id2")
-+                if _grid:
-+                    PY8_Card["LEPDF:resolvedBeamB"] = "on"
-+                    PY8_Card["LEPDF:photonGridB"] = _grid
-+                    _lepdf_any = True
-+            if _lepdf_any:
-+                PY8_Card["PartonLevel:MPI"] = "off"
-+                PY8_Card["PartonLevel:ISR"] = "off"
-+                PY8_Card["Check:beams"] = "off"
-+                logger.info("Detected a resolved-lepton-beam run_card "
-+                            "(lepdf1/lepdf2); added the matching LEPDF: "
-+                            "settings for this run.", "$MG:BOLD")
++            for _beam, _tag in ((1, "A"), (2, "B")):
++                if self.run_card["lepdf%d" % _beam]:
++                    PY8_Card["LEPDF:resolvedBeam%s" % _tag] = "on"
++                    PY8_Card["LEPDF:photonGrid%s" % _tag] = _lepdf_resolve_grid(_beam)
++            PY8_Card["PartonLevel:MPI"] = "off"
++            PY8_Card["PartonLevel:ISR"] = "off"
++            PY8_Card["Check:beams"] = "off"
++            logger.info("Detected a resolved-lepton-beam run_card "
++                        "(lepdf1/lepdf2); added the matching LEPDF: "
++                        "settings for this run.", "$MG:BOLD")
 +        # ------------------------------------------------------------------
 +
          

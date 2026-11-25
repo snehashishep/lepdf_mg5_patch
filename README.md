@@ -127,8 +127,15 @@ PartonLevel:MPI = off
 Check:beams     = off
 ```
 
-Look for `Detected a resolved-lepton-beam run_card` in the shower log to
-confirm it ran. It does nothing for ordinary runs.
+The grid is found the same way the Fortran reader finds it (`lepdf_fileN`,
+then `lepdf_idN`, then the sign of `lppN`) and is passed to Pythia8 as an
+absolute path. If it cannot be found, the shower step stops with an error
+rather than letting Pythia8 fall back to the Weizsäcker–Williams photon. Look
+for `Detected a resolved-lepton-beam run_card` in the shower log to confirm it
+ran. It does nothing for ordinary runs.
+
+The same file also gets a check that stops a LePDF run on grouped output (see
+below).
 
 **Applying the patches by hand.** The files under `patches/mg5/` and
 `patches/pythia8317/` go straight into the corresponding source trees. The
@@ -165,6 +172,10 @@ an asymmetric initial state, generate them explicitly, e.g.
 smaller than the other, it is safer to generate the two as separate processes
 and add the cross sections (example 04 does this).
 
+`set group_subprocesses False` is required. With grouped output the fold can
+use the PDG codes or beam of the wrong process, so a LePDF launch on grouped
+output stops with an error.
+
 Examples 01–03 are plain MG5 scripts, so you can run one non-interactively
 from the MG5 directory:
 
@@ -199,8 +210,8 @@ set lepdf_xsafe 0.99        # x -> 1 calibration cutoff (value used in the paper
 | `lepdf_file1`, `lepdf_file2` | string | blank | Explicit grid file. Overrides `lepdf_idN`. Use this for a grid that isn't in the catalog. |
 | `lepdf_xsafe` | real | `0.99` | Below this $x$ the grid interpolation is used as is. At or above it, the grid is replaced by a flat piece. Its weight for each helicity follows from chirality conservation: the net right-chiral lepton number and the net left-chiral doublet number (lepton plus its neutrino) are each 1/2, and the flat piece holds what the grid below `lepdf_xsafe` leaves of each. Must be in (0, 1). Results do not depend on it for $10^{-2} \gtrsim 1-x_\mathrm{safe} \gtrsim 4.4\times10^{-7}$ (the last grid node below $x=1$), but event generation gets 10–30 times slower towards the upper end, so leave it at 0.99 unless you are checking this. Earlier versions used the number and L/R-ratio conditions of Phys. Rev. D 112 (2025) 055038 instead. |
 
-If a beam has neither `lepdf_idN` nor `lepdf_fileN`, its grid is inferred from
-the sign of `lppN` (positive $\to \mu^-$, negative $\to \mu^+$).
+If a beam has neither `lepdf_idN` nor `lepdf_fileN`, its 6FS grid is inferred
+from `lppN`: $+4 \to \mu^-$, $-4 \to \mu^+$, $+3 \to e^-$, $-3 \to e^+$.
 
 `polbeam1`/`polbeam2` are ignored on a LePDF beam (a message is printed). The
 grids describe an unpolarized beam, and the helicity content of every parton,
@@ -299,8 +310,9 @@ cuts match the paper's $W^+h$ comparison: $m_{Wh} = \sqrt{\hat{s}} > 500$ GeV
 $\mu_F = \sqrt{\hat{s}}$. The script writes `work/zw_wh/` and 10,000 events to
 `work/zw_wh/Events/run_01/unweighted_events.lhe.gz`.
 
-**Expected:** `Cross-section : 0.003483 +- 1.3e-05 pb`, i.e. **3.48 fb**, the
-$ZW^+$ row of the paper's $W^+h$ table (3.48 fb). About 2 minutes.
+**Expected:** `Cross-section : 0.003483 +- 1.3e-05 pb`, i.e. **3.48 fb**. This
+is one beam ordering of the paper's $ZW^+$ row (3.68 fb), which also includes
+the reversed ordering `w+ z > w+ h` (0.197 fb). About 2 minutes.
 
 ### 02 — `mu- mu+ > W+ W-`: the beam muons as partons
 
@@ -318,9 +330,8 @@ $\lvert\eta(W)\rvert < 2$, $\mu_F = \sqrt{\hat{s}}$. The output goes to
 comparison, the point-like fixed-order value at $\sqrt{\hat{s}} = 10$ TeV is
 8.78 fb. The folded rate lies below it because $W$ emission turns part of the
 left-handed muon into $\nu_\mu$, so less $\mu_L$ is left to annihilate (an
-electroweak Sudakov suppression of this exclusive channel). Versions before
-2026-11-06 gave 9.62 fb, the value in the current paper draft, which predates
-the helicity fix and the chirality endpoint weights. About 2 minutes.
+electroweak Sudakov suppression of this exclusive channel). The paper gives
+8.00 fb. About 2 minutes.
 
 ### 03 — `g g > j j`: the gluon content of the muon
 
@@ -408,8 +419,8 @@ LePDF
   mu+ mu- (direct)
     mu- mu+ > z h               0.1388 +0.00063 -0.00047
     mu+ mu- > z h             2.088e-05 +8.9e-06 -6.4e-06
-    both orderings              0.1388 +0.00062 -0.00046  0.15 +0.003 -0.003
-  total                                   22.09 +10 -9.7    21.97 +10.1 -9.6
+    both orderings              0.1388 +0.00062 -0.00046 0.140 +0.000 -0.001
+  total                                   22.09 +10 -9.7    21.95 +10.1 -9.6
 ----------------------------------------------------------------------------
 EVA
   W+ W- fusion
@@ -423,9 +434,7 @@ EVA / LePDF, W+W- fusion: 1.286   (draft 1.29)
 
 The fusion entries agree with the paper to within about 1%, and EVA/LePDF for
 $W^+W^-$ fusion is 1.286 (paper: 1.29). The direct $\mu^+\mu^-$ row
-(0.139 fb) is below the "draft" column (0.15 fb): that draft value predates
-the 2026-11-06 helicity fix and chirality endpoint weights, which lower it by
-10%.
+(0.139 fb) agrees with the paper (0.140 fb).
 
 ### 05 — `qcd_dijet_study/`: Table 12 and showered dijets (full stack)
 
@@ -506,11 +515,11 @@ limited by statistics; raise `NEVENTS` to populate the tail.
 
 | Quantity | This repository | Paper |
 |---|---|---|
-| $ZW^+ \to W^+h$ (ex. 01) | 3.48 fb | 3.48 fb |
-| $\mu^-\mu^+ \to W^+W^-$ (ex. 02) | 9.62 fb | 9.61 fb |
+| $ZW^+ \to W^+h$, one beam ordering (ex. 01) | 3.48 fb | 3.68 fb, of which the reversed ordering is 0.20 fb |
+| $\mu^-\mu^+ \to W^+W^-$ (ex. 02) | 8.01 fb | 8.00 fb |
 | $gg \to jj$ (ex. 03) | 856 fb | 857 fb |
 | Table 12 total, 10 TeV (ex. 05) | 2228 fb | 2225.5 fb |
-| Zh, LePDF $W^+W^-$ fusion / $\mu\mu$ (ex. 04) | 21.96 / 0.154 fb | 21.8 / 0.15 fb |
+| Zh, LePDF $W^+W^-$ fusion / $\mu\mu$ (ex. 04) | 21.96 / 0.139 fb | 21.8 / 0.140 fb |
 | Zh, EVA $W^+W^-$ fusion / no-PDF $\mu^-\mu^+$ (ex. 04) | 28.23 / 0.1227 fb | 28.1 / 0.123 fb |
 
 ---
