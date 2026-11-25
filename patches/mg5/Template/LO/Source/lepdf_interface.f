@@ -268,14 +268,18 @@ C        Segment 1: log-spaced, xmin to 0.9
          ENDDO
          NUM_VAL1 = NUM_VAL1 + FINESUM1
          NUM_VAL2 = NUM_VAL2 + FINESUM2
-C        Segment 2: uniform, 0.9 to LEPDF_XSAFE
+C        Segment 2: log-spaced in 1-x, 0.9 to LEPDF_XSAFE. Near x=1 the
+C        grid nodes are ~1e-6 apart and the density rises steeply; a
+C        uniform step (~3e-5) overestimates N_h there and zeroes the
+C        endpoint weights for 1-x_safe below ~1e-5.
          XA = 0.9D0
          XB = LEPDF_XSAFE
          NFINE = 3000
          FINESUM1 = 0.0D0
          FINESUM2 = 0.0D0
          DO I = 0, NFINE
-            XX = XA + (XB-XA)*DBLE(I)/DBLE(NFINE)
+            XX = 1.0D0-(1.0D0-XA)*((1.0D0-XB)/(1.0D0-XA))
+     &           **(DBLE(I)/DBLE(NFINE))
             FVAL1 = LEPDF_XF_RAW(IBEAM,LEPDF_VALCOL1(IBEAM),XX,QVAL)/XX
             FVAL2 = LEPDF_XF_RAW(IBEAM,LEPDF_VALCOL2(IBEAM),XX,QVAL)/XX
             IF (I .GT. 0) THEN
@@ -438,7 +442,7 @@ C     x*f(x,Q) for (beam, PDG, helicity), with the x_safe correction.
       DOUBLE PRECISION X, Q
       INTEGER ICOL, IX, IQ
       DOUBLE PRECISION LX, LQ, TX, TQ, F00, F10, F01, F11, RVAL
-      DOUBLE PRECISION WINDOW, CVAL, BUMP
+      DOUBLE PRECISION WINDOW, CVAL, BUMP, XX
 
       IF (.NOT. LEPDF_LOADED(IBEAM)) THEN
          WRITE(*,*) 'LEPDF_XF ERROR: beam', IBEAM,
@@ -463,7 +467,12 @@ C     x*f(x,Q) for (beam, PDG, helicity), with the x_safe correction.
          RETURN
       ENDIF
 
-      IF (X .LT. LEPDF_XMIN(IBEAM) .OR. X .GT. LEPDF_XMAX(IBEAM)) THEN
+C     x a rounding error above x_max (=1) is taken as x_max; MG5 can
+C     produce it when x_safe is very close to 1.
+      XX = X
+      IF (XX .GT. LEPDF_XMAX(IBEAM) .AND.
+     &    XX .LE. LEPDF_XMAX(IBEAM)*(1.0D0+1.0D-12)) XX=LEPDF_XMAX(IBEAM)
+      IF (XX .LT. LEPDF_XMIN(IBEAM) .OR. XX .GT. LEPDF_XMAX(IBEAM)) THEN
          WRITE(*,*) 'LEPDF_XF ERROR: x out of range: ', X,
      &        ' beam', IBEAM
          STOP 1
@@ -474,7 +483,7 @@ C     x*f(x,Q) for (beam, PDG, helicity), with the x_safe correction.
          STOP 1
       ENDIF
 
-      LX = LOG10(X)
+      LX = LOG10(XX)
       LQ = LOG10(Q)
       CALL LOCATE(LEPDF_LX(1,IBEAM), LEPDF_NX(IBEAM), LX, IX)
       CALL LOCATE(LEPDF_LQ(1,IBEAM), LEPDF_NQ(IBEAM), LQ, IQ)
@@ -507,9 +516,9 @@ C        Above x_safe use the calibrated top-hat instead of the grid.
             CVAL = (1.D0-TQ)*LEPDF_CCOEF2(IQ,IBEAM)
      &           + TQ*LEPDF_CCOEF2(IQ+1,IBEAM)
          ENDIF
-         IF (X .GE. LEPDF_XSAFE) THEN
+         IF (XX .GE. LEPDF_XSAFE) THEN
             BUMP = 1.0D0/(1.0D0-LEPDF_XSAFE)
-            LEPDF_XF = X*CVAL*BUMP
+            LEPDF_XF = XX*CVAL*BUMP
          ENDIF
       ENDIF
 
