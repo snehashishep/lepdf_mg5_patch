@@ -531,7 +531,7 @@ check = b"".join([
     L("                self.get_characteristics()['grouped_matrix']:"),
     L('            raise self.InvalidCmd("LePDF (lepdf1/lepdf2) needs ungrouped output: "'),
     L('                "regenerate the process with \'set group_subprocesses False\' "'),
-    L('                "before \'output\'.")'),
+    L('                "before \'generate\'.")'),
 ])
 
 content = content.replace(anchor, anchor.split(NL)[0] + NL + check +

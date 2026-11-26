@@ -1375,7 +1375,7 @@
 +                self.get_characteristics()['grouped_matrix']:
 +            raise self.InvalidCmd("LePDF (lepdf1/lepdf2) needs ungrouped output: "
 +                "regenerate the process with 'set group_subprocesses False' "
-+                "before 'output'.")
++                "before 'generate'.")
          # Save original random number
          self.random_orig = self.random
          logger.info("Using random number seed offset = %s" % self.random)
