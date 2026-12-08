@@ -1,1 +1,1 @@
-pre-release 2026-11-25: endpoint-weight integral log-spaced in 1-x (removes the x_safe -> 1 collapse), x within rounding of 1 accepted (default rates unchanged), Pythia hook resolves the grid like the Fortran reader (absolute path, stops if missing), LePDF run on grouped output stops, sign-of-lpp picks electron grids for lpp=+-3; 2026-11-23: generic neutrino helicity count, polbeam ignored on LePDF beams; 2026-11-06: antiparticle helicity fix, chirality endpoint weights
+1.0.0

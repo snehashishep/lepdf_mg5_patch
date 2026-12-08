@@ -3,7 +3,8 @@
 **Base release:** MG5_aMC v3.5.16 (official tarball `MG5_aMC_v3.5.16.tar.gz`).
 **Authors of the modifications:** Kirtiman Ghosh, Snehashis Parashar,
 Debabrata Sahoo and Rameswar Sahu.
-**Date:** July–August 2026.
+**Date:** July–August 2026; corrections October, November and December 2026
+(see `CHANGELOG.md` at the repository root).
 
 Twelve pre-existing MG5_aMC v3.5.16 source files were modified to implement
 the polarized fold and the x_safe boundary prescription. Eighteen new files
@@ -34,7 +35,7 @@ code lines only (comment lines at the ends of a region are left out).
 | `Template/LO/Source/run.inc` | New shared common block, `LEPDF_ACTIVE(2)`: the per-beam activation flag read everywhere the fold applies. | 112–113 |
 | `Template/LO/Source/setrun.f` | Loads the grid(s) and validates x_safe; corrects a pre-existing bug that queried an external PDF for a LePDF-active beam; ignores `polbeam` on a LePDF-active beam, whose helicity content is in the grid; cross-checks `param_card.dat` against the grid's own SM parameters. | 9; 41–45; 119–135; 156–163; 169–170; 181–188 |
 | `Template/LO/Source/setrun_gen.f` | Same bug fix as `setrun.f`, for the `gensym` executable's independent, manually parsed run card. | 21; 79–86 |
-| `madgraph/iolibs/export_v4.py` | Skips the ordinary flat-flux PDF lines for a LePDF-active beam; distributes the new files to every generated process directory; injects the polarized fold and the `IDEN_EFF` normalization into the generated Fortran. | 1770–1775; 4292–4309; 4673–4682 |
+| `madgraph/iolibs/export_v4.py` | Skips the ordinary flat-flux PDF lines for a LePDF-active beam; links seventeen of the new files (the grid and `.info` files and the catalogue) into every generated subprocess directory; injects the polarized fold into the generated Fortran (the `IDEN_EFF` normalization is in the matrix-element templates below). | 1770–1775; 4292–4309; 4673–4682 |
 | `madgraph/interface/madgraph_interface.py` | Forwards the user's `group_subprocesses` setting into `HelasMultiProcessClass`, previously ignored. | 8435 |
 | `madgraph/various/banner.py` | Registers the seven new run-card parameters; auto-disables `use_syst` when LePDF is active. | 3983–3996; 4320–4326 |
 | `madgraph/iolibs/template_files/matrix_madevent_v4.inc` | Gains access to the grid reader and the activation flag; new `IDEN_EFF` variable implements the corrected normalization. | 14–23; 52; 185–188 |
@@ -44,8 +45,9 @@ code lines only (comment lines at the ends of a region are left out).
 | `madgraph/iolibs/template_files/madevent_combine_events.f` | Same declaration-only addition as `madevent_symmetry.f`. | 25–28 |
 | `Template/LO/Cards/run_card.dat` | Inserts the seven new parameters into the always-visible run-card template, immediately after `ebeam1`/`ebeam2`. | 44–50 |
 
-The physics sits at two points in `export_v4.py`, both written into the
-generated Fortran through the matrix-element templates: each active beam's
+The physics sits at two points in the generated matrix element. The first
+is written into it by `export_v4.py`, the second is part of the two
+matrix-element templates: each active beam's
 contribution to a fixed-helicity term is reweighted by the corresponding
 LePDF flux (divided by that beam's momentum fraction, since the reader
 returns x·f(x,Q)), and the flat spin-averaging denominator is replaced by
@@ -63,7 +65,7 @@ neutrino's count to 1; the two give identical cross sections.
 | File | Purpose |
 |---|---|
 | `Template/LO/Source/lepdf_interface.f` | A self-contained Fortran `MODULE` (`LEPDF_MOD`, 938 lines) that parses the public LePDF grid format directly, independently of LHAPDF, and answers a single query x·f_{i,h}(x,Q) without touching disk after the one-time load. A new reader was required because LHAPDF's interface has no helicity argument and the LePDF grid reuses one PDG code for both helicity states of a fermion. `setrun.f` calls `LEPDF_SET_XSAFE`, `LEPDF_RESOLVE_AND_LOAD` and `LEPDF_CHECK_SM_PARAMS`, and the generated matrix element calls `LEPDF_XF`; the rest are internal. Table 16 of the paper lists the main routines. |
-| `Template/LO/SubProcesses/lepdf_pdfsets.index` | Plain-text catalogue of the eight shipped grids, looked up by `LEPDF_CATALOG_LOOKUP` when a run card selects a set by `lepdf_id1/2` rather than by path. |
+| `Template/LO/SubProcesses/lepdf_pdfsets.index` | Plain-text catalogue of the eight LePDF v1.2 grids (downloaded by the installer), looked up by `LEPDF_CATALOG_LOOKUP` when a run card selects a set by `lepdf_id1/2` rather than by path. |
 
 ## One further file, patched in place by the installer
 

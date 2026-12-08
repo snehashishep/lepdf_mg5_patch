@@ -19,9 +19,11 @@ This repository contains the two patches, an installer that applies them and
 builds the rest of the stack, and five worked examples that reproduce results
 from the accompanying paper.
 
-> **Paper:** *[title, authors, arXiv number to be added]*. Appendices A–D
-> of the paper document every modified file; this README covers
-> installation and usage.
+> **Paper:** K. Ghosh, S. Parashar, D. Sahoo and R. Sahu, *Helicity-resolved
+> PDFs for Lepton Colliders in MadGraph5_aMC@NLO with Parton Shower
+> Capabilities*, IOP-BBSR/2026-15 (arXiv link to follow). Appendices A–D of
+> the paper document every modified file; this README covers installation
+> and usage.
 
 ---
 
@@ -34,6 +36,9 @@ patches/
   pythia8317/                 the 6 patched Pythia 8.317 files, laid out as in the Pythia tree
   diffs/                      the same changes as unified diffs against stock sources (for reading)
                               each of the two directories has its own LICENSE and MODIFICATIONS.md
+VERSION                       release version of this checkout (see CHANGELOG.md)
+CHANGELOG.md                  release notes and the versioning rule
+CITATION.cff                  citation metadata (GitHub's "Cite this repository")
 LICENSE                       which terms apply to which files (MIT, MG5_aMC, GPL v2-or-later)
 licenses/                     verbatim upstream license texts and the MCnet Guidelines
 docs/
@@ -574,3 +579,8 @@ If you use this patch, please cite the paper above, the LePDF paper (F.
 Garosi, D. Marzocca, S. Trifinopoulos, JHEP 09 (2023) 107, arXiv:2303.16964),
 MG5_aMC@NLO (J. Alwall et al., JHEP 07 (2014) 079), and Pythia 8.3 (C.
 Bierlich et al., SciPost Phys. Codebases 8 (2022)).
+
+For reproducibility, state the versions used: this patch (the release tag,
+see `VERSION`), MG5_aMC v3.5.16, Pythia 8.317 and the LePDF v1.2 grids.
+Results obtained with the Pythia patch are results of Pythia 8.317 *with
+this patch*, not of the official Pythia release.

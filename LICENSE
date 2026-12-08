@@ -24,7 +24,8 @@ Applies to every file in this repository EXCEPT those listed in sections
   install_lepdf_stack.sh
   examples/**
   docs/**
-  README.md, LICENSE, patches/*/MODIFICATIONS.md
+  README.md, CHANGELOG.md, CITATION.cff, VERSION, LICENSE,
+  patches/*/MODIFICATIONS.md
   patches/mg5/Template/LO/Source/lepdf_interface.f        (a new file)
   patches/mg5/Template/LO/SubProcesses/lepdf_pdfsets.index (a new file)
 
@@ -77,8 +78,10 @@ can be redistributed on exactly the terms the MadTeam grants.
 That license permits modification and redistribution. In meeting its
 conditions, this repository:
 
-  1. retains the MadGraph5_aMC@NLO copyright notice and license reference in
-     the header of every modified file, unchanged;
+  1. retains, unchanged, the MadGraph5_aMC@NLO copyright notice and license
+     reference in the header of every modified file that carries one
+     upstream (the three Python files; the nine Fortran, template and card
+     files have no header in MadGraph5_aMC@NLO itself);
   2. ships the license text in licenses/MADGRAPH5_aMC.LICENSE.txt, so it
      accompanies any redistribution of these files;
   3. does not use the name "MadTeam", the names of the MadGraph5_aMC@NLO
@@ -174,7 +177,8 @@ included here.
   PYTHIA 8.317                GNU GPL v2 or later (+ linking exception)
   LePDF v1.2 (PDF grids)      GNU GPL v3
                               https://github.com/DavidMarzocca/LePDF
-  HepMC2 / HepMC3             GNU GPL v3 / LGPL v3 (as released by HepMC)
+  HepMC2 2.06.09              GNU GPL v2
+  HepMC3 3.3.1                GNU LGPL v3 or later
   MG5aMC_PY8_interface v1.3   as released by the MadGraph5_aMC@NLO authors
 
 A note on LePDF: its grids are GPL v3 data files, read at run time and

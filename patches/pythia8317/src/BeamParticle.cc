@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Torbjorn Sjostrand.
 // PYTHIA is licenced under the GNU GPL v2 or later, see COPYING for details.
 // Please respect the MCnet Guidelines, see GUIDELINES for details.
-// MODIFIED Aug 2026 for LePDF (arXiv:2303.16964) by K. Ghosh, S. Parashar,
-// D. Sahoo, R. Sahu. Not part of official PYTHIA; changes under GPL v2+.
+// MODIFIED Aug, Oct 2026 for LePDF (arXiv:2303.16964) by K. Ghosh,
+// S. Parashar, D. Sahoo, R. Sahu. Not part of official PYTHIA; GPL v2+.
 
 // Function definitions (not found in the header) for the
 // BeamParticle class.

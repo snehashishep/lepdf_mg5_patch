@@ -13,8 +13,9 @@ documents the implementation in full.
 **Authors of the modifications:** Kirtiman Ghosh, Snehashis Parashar,
 Debabrata Sahoo and Rameswar Sahu.
 **Date:** August 2026 (files as of 2026-08-21); remnant corrections
-October 2026 (2026-10-26 and 2026-10-27, see below).
-**Total:** 6 files, 669 inserted lines (590 non-blank), 0 deleted lines, as
+October 2026 (2026-10-26 and 2026-10-27, see below); unused
+`LEPDF:companionFlavour` setting removed 2026-11-25.
+**Total:** 6 files, 661 inserted lines (582 non-blank), 0 deleted lines, as
 counted from `patches/diffs/pythia8317_lepdf.diff`. **No new files** —
 unlike the MG5_aMC side, the entire implementation lives inside the existing
 `BeamRemnants`/`BeamParticle` class pair.
@@ -38,7 +39,7 @@ beam a physically complete remnant.
 
 | File | Role |
 |---|---|
-| `share/Pythia8/xmldoc/BeamRemnants.xml` | Registers the five new run-time settings, activating the construction for each beam. |
+| `share/Pythia8/xmldoc/BeamRemnants.xml` | Registers the four new run-time settings, activating the construction for each beam. |
 | `include/Pythia8/BeamParticle.h` | New `isResolvedLeptonBeam` flag and its accessors. |
 | `src/BeamParticle.cc` | Suppresses the ordinary lepton valence-content bookkeeping for a resolved-lepton beam. |
 | `src/BeamSetup.cc` | Wires the new flags into each `BeamParticle` at initialization. |
