@@ -3993,7 +3993,7 @@ class RunCardLO(RunCard):
         self.add_param("lepdf_file2", "", fortran_name="lepdf_file2", hidden=True,
                                               comment="Explicit LePDF grid file path for beam 2")
         self.add_param("lepdf_xsafe", 0.99, fortran_name="lepdf_xsafe_rc", hidden=True,
-                                              comment="x-cutoff for the near-x=1 valence-peak calibration: the grid's own continuum interpolation is trusted below this value; at or above it, an explicit sum-rule-calibrated top-hat replaces it (see lepdf_interface.f). Must satisfy 0 < lepdf_xsafe < 1.")
+                                              comment="x-cutoff for the near-x=1 valence-peak calibration: the grid's own continuum interpolation is trusted below this value; at or above it, an explicit chirality-calibrated top-hat replaces it (see lepdf_interface.f). Must satisfy 0 < lepdf_xsafe < 1.")
         self.add_param('nb_proton1', 1, hidden=True, allowed=[1,0, 82 , '*'],fortran_name="nb_proton(1)",
                        comment='For heavy ion physics nb of proton in the ion (for both beam but if group_subprocess was False)')
         self.add_param('nb_proton2', 1, hidden=True, allowed=[1,0, 82 , '*'],fortran_name="nb_proton(2)",
