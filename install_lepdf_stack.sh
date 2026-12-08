@@ -305,6 +305,8 @@ apply_mg5_lepdf_patch() {
 
   grep -q "lepdf1" "$mg5dir/Template/LO/Cards/run_card.dat" \
     || die "run_card.dat does not mention lepdf1 after patching -- patch package looks incomplete."
+  [[ -f "$mg5dir/Template/LO/SubProcesses/lepdf_pdfsets.index" ]] \
+    || die "lepdf_pdfsets.index missing after patching -- patch package looks incomplete."
 
   download_lepdf_grids "$mg5dir"
   log "  Done. This MG5 install can now generate resolved-lepton-beam LHE files."
@@ -317,8 +319,9 @@ apply_mg5_lepdf_patch() {
 # LePDF (pinned to release tag v1.2 for reproducibility, rather than a
 # floating branch that could change under you later). The numeric catalog
 # (lepdf_pdfsets.index, mapping lepdf_id1/2 to a grid filename) is specific
-# to this patch and not part of the public release, so it's generated
-# directly here rather than fetched from anywhere.
+# to this patch and not part of the public release; it is shipped in
+# patches/mg5/Template/LO/SubProcesses/ and installed with the other patch
+# files by apply_mg5_lepdf_patch, not written here.
 # ---------------------------------------------------------------------------
 download_lepdf_grids() {
   local mg5dir="$1"
@@ -348,31 +351,9 @@ download_lepdf_grids() {
     cp "$griddir"/LePDF_*.info "$subprocesses_dir/"
   fi
 
-  cat > "$subprocesses_dir/lepdf_pdfsets.index" << 'INDEXEOF'
-# LePDF grid catalog
-# ------------------
-# Maps a small integer (run_card: lepdf_id1 / lepdf_id2) to a grid filename.
-# Looked up by LEPDF_CATALOG_LOOKUP (lepdf_interface.f) only when the
-# corresponding lepdf_fileN run_card entry is left blank.
-#
-# 6FS = 6-flavor scheme (top included as a dynamical flavor above its
-#       threshold); 5FS = 5-flavor scheme (top excluded). Use 6FS unless
-#       you have a specific reason to match a 5FS-based comparison.
-#
-# id   filename                       beam        scheme
-1      LePDF_mu_6FS_0000.dat        # mu-         6FS  (default muon choice)
-2      LePDF_mub_6FS_0000.dat       # mu+         6FS  (default antimuon choice)
-3      LePDF_mu_5FS_0000.dat        # mu-         5FS
-4      LePDF_mub_5FS_0000.dat       # mu+         5FS
-5      LePDF_e_6FS_0000.dat         # e-          6FS  (default electron choice)
-6      LePDF_eb_6FS_0000.dat        # e+          6FS  (default positron choice)
-7      LePDF_e_5FS_0000.dat         # e-          5FS
-8      LePDF_eb_5FS_0000.dat        # e+          5FS
-INDEXEOF
-
   find "$subprocesses_dir" -iname "LePDF_*_0000.dat" | grep -q . \
     || die "No LePDF_*_0000.dat grid files found after fetching -- something went wrong."
-  log "  Done: 8 grids + .info files + catalog placed in $subprocesses_dir."
+  log "  Done: 8 grids + .info files placed in $subprocesses_dir."
 }
 
 

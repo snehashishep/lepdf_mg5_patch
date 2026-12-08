@@ -88,20 +88,23 @@ version.
    ./install_lepdf_stack.sh
    ```
 
-   The installer checks the build tools, lists every package it needs and
-   where it comes from, and asks whether to download the public ones itself
-   (`auto`) or let you fetch them by hand (`self`). It then asks for the path
-   to your MG5_aMC install and which of two things to install:
+   The installer checks the build tools and asks which of two things to
+   install:
 
-   - **[1] MG5 patch only.** Copies the patched files into MG5, downloads the
-     public LePDF v1.2 grids from GitHub into `Template/LO/SubProcesses/`, and
-     writes the grid catalog. No compiler needed. This is enough to generate
-     LHE files with resolved lepton beams.
+   - **[1] MG5 patch only.** Copies the patched files into MG5, including
+     the grid catalog `lepdf_pdfsets.index`, and downloads the public LePDF
+     v1.2 grids from GitHub into `Template/LO/SubProcesses/`. No compiler
+     needed. This is enough to generate LHE files with resolved lepton beams.
    - **[2] Full stack.** Everything in [1], plus a from-source build of
      HepMC2, HepMC3, **Pythia 8.317 with the LePDF beam-remnant patch** and
      the MG5aMC_PY8_interface, all under `MG5_aMC_v3_5_16/HEPTools/`. MG5 is
      configured to use them, so `launch ... shower=Pythia8` produces a
      showered HepMC file with no manual steps.
+
+   It then lists every package the chosen option needs and where it comes
+   from, asks whether to download the public ones itself (`auto`) or let you
+   fetch them by hand (`self`), and finally asks for the path to your MG5_aMC
+   install.
 
    To run it without prompts:
 
