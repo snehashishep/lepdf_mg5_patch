@@ -13,7 +13,7 @@ The version of a checkout is in `VERSION`; each release is a git tag `vX.Y.Z`.
 
 ## 1.0.0 (2026-12-08)
 
-First public release, accompanying the paper. Patches MG5_aMC v3.5.16 and
+First public release, accompanying the paper (arXiv:2612.13130). Patches MG5_aMC v3.5.16 and
 Pythia 8.317, for the LePDF v1.2 grids. This is the code used for the
 paper's results.
 

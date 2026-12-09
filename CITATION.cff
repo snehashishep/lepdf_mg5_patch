@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: >-
-  If you use this software, please cite it as below, together with the
-  accompanying paper, LePDF (arXiv:2303.16964), MadGraph5_aMC@NLO and
-  Pythia 8.3 (see the "Citing" section of README.md).
+  If you use this software, please cite the accompanying paper
+  (arXiv:2612.13130, below), together with LePDF (arXiv:2303.16964),
+  MadGraph5_aMC@NLO and Pythia 8.3 (see the "Citing" section of README.md).
 title: "LePDF for MadGraph5_aMC@NLO and Pythia8"
 abstract: >-
   Patches to MadGraph5_aMC@NLO v3.5.16 and Pythia 8.317 for event generation
@@ -32,3 +32,20 @@ keywords:
   - parton distribution functions
   - MadGraph5_aMC@NLO
   - Pythia
+preferred-citation:
+  type: article
+  title: "Helicity-resolved PDFs for Lepton Colliders in MadGraph5_aMC@NLO with Parton Shower Capabilities"
+  authors:
+    - given-names: Kirtiman
+      family-names: Ghosh
+    - given-names: Snehashis
+      family-names: Parashar
+    - given-names: Debabrata
+      family-names: Sahoo
+    - given-names: Rameswar
+      family-names: Sahu
+  journal: "arXiv"
+  year: 2026
+  month: 12
+  doi: "10.48550/arXiv.2612.13130"
+  url: "https://arxiv.org/abs/2612.13130"

@@ -21,7 +21,8 @@ from the accompanying paper.
 
 > **Paper:** K. Ghosh, S. Parashar, D. Sahoo and R. Sahu, *Helicity-resolved
 > PDFs for Lepton Colliders in MadGraph5_aMC@NLO with Parton Shower
-> Capabilities*, IOP-BBSR/2026-15 (arXiv link to follow). Appendices A–D of
+> Capabilities*, IOP-BBSR/2026-15,
+> [arXiv:2612.13130](https://arxiv.org/abs/2612.13130). Appendices A–D of
 > the paper document every modified file; this README covers installation
 > and usage.
 
