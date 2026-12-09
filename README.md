@@ -21,7 +21,7 @@ from the accompanying paper.
 
 > **Paper:** K. Ghosh, S. Parashar, D. Sahoo and R. Sahu, *Helicity-resolved
 > PDFs for Lepton Colliders in MadGraph5_aMC@NLO with Parton Shower
-> Capabilities*, IOP-BBSR/2026-15,
+> Capabilities*,
 > [arXiv:2612.13130](https://arxiv.org/abs/2612.13130). Appendices A–D of
 > the paper document every modified file; this README covers installation
 > and usage.
@@ -576,7 +576,8 @@ the installer downloads them from the
 
 ## Citing
 
-If you use this patch, please cite the paper above, the LePDF paper (F.
+If you use this patch, please cite the paper above (K. Ghosh, S. Parashar,
+D. Sahoo, R. Sahu, arXiv:2612.13130), the LePDF paper (F.
 Garosi, D. Marzocca, S. Trifinopoulos, JHEP 09 (2023) 107, arXiv:2303.16964),
 MG5_aMC@NLO (J. Alwall et al., JHEP 07 (2014) 079), and Pythia 8.3 (C.
 Bierlich et al., SciPost Phys. Codebases 8 (2022)).
