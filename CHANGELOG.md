@@ -11,6 +11,14 @@ reproducing published numbers:
 
 The version of a checkout is in `VERSION`; each release is a git tag `vX.Y.Z`.
 
+## Unreleased
+
+- Installer: Pythia 8.317 is downloaded from its new pythia.org location
+  (`/releases/pythia83/`); the old `/download/pythia83/` path and the
+  particle.thep.lu.se mirror no longer respond. The GitLab fallback is
+  unchanged. The same URL is corrected in `LICENSE` and
+  `patches/pythia8317/LICENSE`. No change to results.
+
 ## 1.0.0 (2026-12-08)
 
 First public release, accompanying the paper (arXiv:2612.13130). Patches MG5_aMC v3.5.16 and

@@ -122,7 +122,7 @@ Two points of substance:
   * Complete corresponding source. These six files are only the changed
     part of PYTHIA. The complete corresponding source of the patched
     PYTHIA is the official PYTHIA 8.317 release, from
-    https://pythia.org/download/pythia83/pythia8317.tgz (or
+    https://pythia.org/releases/pythia83/pythia8317.tgz (or
     https://gitlab.com/Pythia8/releases, tag pythia8317), with these six
     files substituted in -- which is exactly what install_lepdf_stack.sh
     does. Anyone who redistributes a built or patched PYTHIA based on this

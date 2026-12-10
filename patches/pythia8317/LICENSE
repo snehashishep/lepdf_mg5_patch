@@ -13,7 +13,7 @@ exception excludes modified PYTHIA. They are under plain GPL v2-or-later.
 
 These six files are only the changed part of PYTHIA. The complete
 corresponding source is the official PYTHIA 8.317 release
-(https://pythia.org/download/pythia83/pythia8317.tgz, or
+(https://pythia.org/releases/pythia83/pythia8317.tgz, or
 https://gitlab.com/Pythia8/releases at tag pythia8317) with these files
 substituted in. If you redistribute a patched or built PYTHIA based on
 this, you must pass that source on, or a written offer for it, under the

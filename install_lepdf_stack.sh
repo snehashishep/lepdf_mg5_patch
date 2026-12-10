@@ -43,7 +43,7 @@
 #
 #   HepMC3 3.3.1 source              auto -- gitlab.cern.ch
 #   HepMC2 2.06.09 source             auto -- hepmc.web.cern.ch / gitlab.cern.ch
-#   Pythia 8.317 source               auto -- pythia.org / thep.lu.se / gitlab.com
+#   Pythia 8.317 source               auto -- pythia.org / gitlab.com
 #   MG5aMC_PY8_interface v1.3         auto -- madgraph.mi.infn.it
 #   LePDF public grid data (v1.2)     auto -- github.com/DavidMarzocca/LePDF
 #   LePDF MadGraph patch              shipped in this repository, patches/mg5/
@@ -676,8 +676,7 @@ build_pythia8() {
   if [[ -z "$pkg" ]]; then
     log "Pythia 8.317 source package not found locally, downloading it"
     pkg=$(download_file "Pythia 8.317 source package" "$WORKDIR/pythia8317.tgz" \
-          "https://pythia.org/download/pythia83/pythia8317.tgz" \
-          "https://particle.thep.lu.se/releases/pythia8317.tgz" \
+          "https://pythia.org/releases/pythia83/pythia8317.tgz" \
           "https://gitlab.com/Pythia8/releases/-/archive/pythia8317/releases-pythia8317.tar.gz") \
       || pkg=""
   fi
@@ -1018,8 +1017,7 @@ EOF
       (fallback: https://gitlab.cern.ch/hepmc/HepMC/-/archive/HEPMC_02_06_09/HepMC-HEPMC_02_06_09.tar.gz)
 
   * Pythia 8.317 source -- auto-downloadable
-      https://pythia.org/download/pythia83/pythia8317.tgz
-      (fallback: https://particle.thep.lu.se/releases/pythia8317.tgz)
+      https://pythia.org/releases/pythia83/pythia8317.tgz
       (fallback: https://gitlab.com/Pythia8/releases, tag pythia8317)
 
   * MG5aMC_PY8_interface v1.3 -- auto-downloadable
